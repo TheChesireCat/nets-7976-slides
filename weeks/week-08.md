@@ -44,7 +44,7 @@ Five readings, each in its own order, taken in the order they were posted. Wei a
 <ol class="track" style="grid-template-columns: repeat(5, 1fr); gap: 12px"><li class="now">Wei 2022<span>chain of thought</span></li><li>Wang 2022<span>self-consistency</span></li><li>Kojima 2022<span>zero-shot</span></li><li>Yao 2022<span>reason and act</span></li><li>Chen 2023<span>free-text vote</span></li></ol>
 
 Note:
-Reading 1 of 5. Wei and colleagues at Google Brain, 2022, a NeurIPS paper. It is short: an introduction, the method in one section, then arithmetic, commonsense and symbolic experiments, a discussion that holds the limitations, and long appendices. We go through it in that order, and the appendix material is optional sub-slides.
+Reading 1 of 5. Wei and colleagues at Google Brain, 2022, a NeurIPS paper. It is short: an introduction, the method in one section, then arithmetic, commonsense and symbolic experiments, a discussion that holds the limitations, and long appendices. We go through it in that order, with three appendix slides where the main text points to them.
 
 ---
 
@@ -64,7 +64,7 @@ Reading 1 of 5. Wei and colleagues at Google Brain, 2022, a NeurIPS paper. It is
 <p class="footnote">Wei et al. 2022, "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models", arXiv:2201.11903, p. 1. GSM8K: grade-school maths word problems. PaLM: Google's language model, 540 billion parameters at its largest</p>
 
 Note:
-The abstract in one breath. The paper defines a chain of thought as a series of intermediate reasoning steps, and chain-of-thought prompting as giving a few chain of thought demonstrations as exemplars in the prompt. The claim has two halves. First, the reasoning ability emerges naturally in sufficiently large language models, so scale matters. Second, the gains can be striking: prompting a PaLM 540B with just eight chain-of-thought exemplars gives state-of-the-art accuracy on the GSM8K benchmark of math word problems, surpassing even a finetuned GPT-3 with a verifier. Nothing is trained: the model is only prompted. Three large language models are tested in the abstract, and the experiments cover arithmetic, commonsense and symbolic reasoning. Hold on to "sufficiently large": the scale slide checks it.
+The abstract in one breath. The paper defines a chain of thought as a series of intermediate reasoning steps, and chain-of-thought prompting as giving a few chain of thought demonstrations as exemplars in the prompt. The claim has two halves. First, the reasoning ability emerges naturally in sufficiently large language models, so scale matters. Second, the gains can be striking: prompting a PaLM 540B with just eight chain-of-thought exemplars gives state-of-the-art accuracy on the GSM8K benchmark of math word problems, surpassing even a finetuned GPT-3 with a verifier. Nothing is trained: the model is only prompted. Three large language models are tested in the abstract, and the experiments cover arithmetic, commonsense and symbolic reasoning. Hold on to "sufficiently large": the Results slide checks it.
 
 ---
 
@@ -104,7 +104,7 @@ Figure 1 is the whole method, so spend a minute on it. Both columns have the sam
 <p class="footnote">Wei et al. 2022 · §2, the paper's list of attractive properties, shortened</p>
 
 Note:
-This is §2's list, in the paper's own order, shortened. One: decomposition. Additional computation can be given to problems that need more steps. Two: an interpretable window into the behaviour of the model. The paper adds a caution in brackets that fully characterising what the network computes is still open. Three: it is not specific to maths; it is potentially applicable, at least in principle, to any task humans can solve through language. Four: it needs no training, only examples placed in the few-shot prompt. Keep these four in mind: the ablation bears on the first, the limitations section on the second, the commonsense and symbolic sections on the third, and the scale figure on the fourth (our mapping, ours).
+This is §2's list, in the paper's own order, shortened. One: decomposition. Additional computation can be given to problems that need more steps. Two: an interpretable window into the behaviour of the model. The paper adds a caution in brackets that fully characterising what the network computes is still open. Three: it is not specific to maths; it is potentially applicable, at least in principle, to any task humans can solve through language. Four: it needs no training, only examples placed in the few-shot prompt. Keep these four in mind: the ablation bears on the first, the limitations section on the second, the commonsense and symbolic sections on the third, and the Results slide's scale figure on the fourth (our mapping).
 
 ---
 
@@ -122,12 +122,13 @@ This is §2's list, in the paper's own order, shortened. One: decomposition. Add
 
 - Five maths benchmarks: GSM8K, SVAMP, ASDiv, AQuA, MAWPS.
 - One set of eight hand-written exemplars for all but AQuA, which uses four.
+- Baseline, standard prompting: the same eight questions, answers only.
 - Five models: GPT-3, LaMDA, PaLM, UL2 20B, Codex. Greedy decoding.
 
 </div>
 </div>
 
-<p class="footnote">Wei et al. 2022 · §3.1. GSM8K: grade-school maths word problems. SVAMP: word problems with varying structure. ASDiv: diverse maths word problems. AQuA: algebra word problems, multiple choice. MAWPS: a repository of maths word problems</p>
+<p class="footnote">Wei et al. 2022 · §3.1. GSM8K: grade-school maths word problems. SVAMP: word problems with varying structure. ASDiv: diverse maths word problems. AQuA: algebra word problems, multiple choice. MAWPS: a repository of maths word problems. The abstract counts three models (GPT-3, LaMDA, PaLM); §3 adds UL2 20B and Codex</p>
 
 Note:
 Read the exemplar on the left: it is one of the eight, from the appendix prompt. The question, then an answer that writes the steps in plain sentences, then "The answer is 29". The highlight marks the chain of thought. The paper composed these eight by hand, took the questions from a training set, and says the exemplars did not undergo prompt engineering. They are used for every benchmark except AQuA, which is multiple choice, so it gets four exemplars from its own training set. The baseline is standard few-shot prompting: the same questions, answers only. The models are GPT-3 from 350M to 175B, LaMDA from 422M to 137B, PaLM at 8B, 62B and 540B, UL2 20B and Codex. Decoding is greedy, one sample, which matters for the next paper in this set, and LaMDA numbers average five orderings of the exemplars.
@@ -141,9 +142,11 @@ Read the exemplar on the left: it is one of the eight, from the appendix prompt.
 <div class="cols wide-fig">
 <div class="text">
 
-<p class="plain">No. It helps only at about 100B parameters and up; below that it can hurt.</p>
+<p class="plain">Chain of thought helps only from about 100B parameters; below that it can hurt.</p>
 
 <p class="plain">Gains are larger on harder problems: GSM8K more than doubles for the largest GPT and PaLM models.</p>
+
+<p class="plain" style="font-size:18px; color:#555">Reading the figure: each row is a benchmark, each column a model family, model size along the bottom.</p>
 
 </div>
 <div class="fig"><img src="img/week-08-wei-fig4-scale.png" alt="Wei et al. Figure 4: solve rate against model scale in billions of parameters for LaMDA, GPT and PaLM on GSM8K, SVAMP and MAWPS; chain of thought is flat or below standard prompting for small models and rises steeply above them, crossing the orange prior supervised best line for PaLM 540B on GSM8K"></div>
@@ -176,7 +179,7 @@ Each row is a benchmark and each column a model family; black is standard prompt
 <p class="plain">Bold: chain of thought (CoT) beats standard prompting. LaMDA loses almost everywhere below 68B.</p>
 </div>
 
-<p class="footnote">Wei et al. 2022 · App. B, Table 2; rows shown: LaMDA and PaLM (the paper also lists GPT, UL2 and Codex). AQuA: algebra word problems. Week 6 showed 20.7 from the emergent-abilities paper's figure, not this table</p>
+<p class="footnote">Wei et al. 2022 · App. B, Table 2; rows shown: LaMDA and PaLM (the paper also lists GPT, UL2 and Codex). AQuA: algebra word problems. Week 6 showed 20.7 for LaMDA 137B with chain of thought on GSM8K, read from the emergent-abilities paper's figure; this table prints 14.3</p>
 
 Note:
 This is Table 2 in the appendix, the raw numbers behind Fig. 4; bold marks where chain of thought beats standard prompting, as the paper's green does. Read the LaMDA GSM8K column: 2.6 against 0.4 at 420M, then 8.2 against 5.7 at 68B and 14.3 against 6.5 at 137B. So for LaMDA the sign flips only between 8B and 68B. A note on Week 6: that deck showed 20.7 and 11.8 for LaMDA. Those come from the emergent-abilities paper's figure, which is a different evaluation, not from this paper; this paper prints 6.5 and 14.3 for the 137B and 5.7 and 8.2 for the 68B. Also notice AQuA: chain of thought is worse for LaMDA at every size and for PaLM 62B, so "bigger is better" is not uniform (ours). The paper's text says 422M for the smallest LaMDA while the table prints 420M.
@@ -197,7 +200,7 @@ This is Table 2 in the appendix, the raw numbers behind Fig. 4; bold marks where
 
 <div>
 <div class="task"><span class="k">1. Equation only · 5.7 / 21.7</span>9 + 5 * 4 = 29. The answer is 29.</div>
-<p class="plain" style="font-size:18px"><b>Isolates the equation.</b> Maybe the chain helps only because it ends in an equation the model can evaluate. <b>No:</b> on GSM8K the model needs the steps in words to find the right equation.</p>
+<p class="plain" style="font-size:18px"><b>Isolates the equation.</b> Maybe the chain helps only because it ends in an equation the model can evaluate. <b>Not on its own:</b> +3.8 for PaLM, −0.6 for LaMDA, far below the chain. On GSM8K the steps in words find the right equation.</p>
 </div>
 
 <div class="fig" style="grid-column:3; grid-row:1 / span 2; align-items:start"><img src="img/week-08-wei-fig5-ablation.png" alt="Wei et al. Figure 5: GSM8K solve rate for LaMDA 137B and PaLM 540B under standard prompting, equation only, variable compute only, reasoning after answer, and chain-of-thought prompting; only chain of thought is clearly higher, 14.8 for LaMDA and 56.5 for PaLM"></div>
@@ -215,7 +218,7 @@ This is Table 2 in the appendix, the raw numbers behind Fig. 4; bold marks where
 </div>
 </div>
 
-<p class="footnote">Wei et al. 2022 · §3.3, Fig. 5 (right). The exemplar question and chain are the paper's; the three variant answers are ours, written from the §3.3 descriptions, since the paper does not print them. Variable compute: one dot per character of the equation needed</p>
+<p class="footnote">Wei et al. 2022 · §3.3, Fig. 5 (right). The exemplar question and chain are the paper's; the three variant answers are ours, written from the §3.3 descriptions, since the paper does not print them. Variable compute: one dot per character of the equation needed. Ours: these numbers are the paper's ablation table; its Table 2 prints 6.5 / 14.3 for LaMDA 137B and 56.9 for PaLM 540B with chain of thought, and the paper does not say why they differ</p>
 
 Note:
 Three rivals to the paper's explanation, each built by changing only how the exemplar answers are written, so that one ingredient of a chain of thought is kept and the rest is removed. Read each box, then the line under it. One, equation only: keep the equation, drop the words. If the chain helped only because it ends in an equation the model can evaluate, this should do as well. It does not on GSM8K, LaMDA 5.7 against a standard 6.3; the authors read this as GSM8K questions being too semantically hard to turn straight into one equation. On one- and two-step datasets the equation alone does help, because there the equation can be read off the question, and PaLM's bar is a few points above standard (ours). Two, variable compute only: keep the length, drop the content. The model writes a row of dots as long as the equation, so it gets the extra tokens without any reasoning in them. About the same as standard, so extra computation by itself is not the reason. Three, reasoning after the answer: keep the whole chain, but put it after the answer. If the chain only helped by calling up relevant knowledge from pretraining, its position should not matter. It stays at standard, so the answer has to be produced from the reasoning, in that order. On the right is the paper's Figure 5: the three variants sit at the height of the standard bar, and only chain of thought is clearly higher, on both models. The example answers for the three variants are ours; the paper describes them but does not print the prompts.
@@ -255,7 +258,7 @@ Three rivals to the paper's explanation, each built by changing only how the exe
 </div>
 </div>
 
-<p class="footnote">Wei et al. 2022 · §3.4, Fig. 6 (right). Chains for B and C from the appendix on alternate annotators, cut with [...]; the concise chain is the §3.4 footnote's example. GSM8K sets: at most 60 tokens and 2 steps each. Spread on GSM8K: 11.1 to 17.6, all above standard. MAWPS: a repository of maths word problems</p>
+<p class="footnote">Wei et al. 2022 · §3.4, Fig. 6 (right). Chains for B and C from the appendix on alternate annotators, cut with [...]; the concise chain is the §3.4 footnote's example. GSM8K sets: at most 60 tokens and 2 steps each; ours: the appendix table prints them as 12.6, 12.7, 12.6. MAWPS: a repository of maths word problems</p>
 
 Note:
 The worry is that the result rests on one author's way of writing chains, or on questions the authors picked. Each box keeps everything else fixed and changes one of those. Top left is the reference: annotator A's original chain for the computers question, 14.3 on GSM8K against 6.5 for standard prompting. One, annotators B and C: two other co-authors wrote their own chains for the same eight questions, each in their own words; the paper says they were given no instructions beyond writing the step-by-step reasoning. B scores 15.5 and C 17.6, so the gain is not one person's phrasing. Two, the concise style: annotator A again, but in the terse style of the solutions in the GSM8K dataset, equations with a few words around them. 11.1 on GSM8K, the lowest chain, but still far above standard, and on MAWPS it is 59.6, above the original. Three, exemplars from GSM8K: three sets of eight different questions, sampled at random from the GSM8K training set, whose reasoning was written by crowd workers with no machine-learning background; the samples were limited to 60 tokens and two steps to match the length of the authors' exemplars. 13.2, 13.3 and 12.8 on GSM8K, so the method does not need the authors' own questions or writing. The paper's conclusion: success does not depend on a particular linguistic style. Our reading (ours): B and C are co-authors who knew the goal, not independent people; everything here is one model, LaMDA 137B; and the appendix table prints 12.6, 12.7 and 12.6 for the three GSM8K sets where the figure shows 13.2, 13.3 and 12.8. The appendix adds that prompt engineering still matters, with coin flip ranging from 99.6 to 71.4 across annotators.
@@ -268,13 +271,21 @@ The worry is that the result rests on one author's way of writing chains, or on 
 
 <div class="rows">
 <div class="fig"><img src="img/week-08-wei-fig7-commonsense.png" alt="Wei et al. Figure 7: PaLM solve rate at 8B, 62B and 540B on CSQA, StrategyQA, Date, Sports and SayCan; chain of thought is above standard prompting at 540B on all five and the gain is small on CSQA; on StrategyQA PaLM 540B passes the prior supervised best and on Sports it passes the human line"></div>
-<p class="plain">Gains on all five at PaLM 540B; minimal on CSQA. StrategyQA 75.6 (text) against a prior best of 69.4.</p>
+<div class="cols" style="grid-template-columns: 1fr 1fr; align-items:start">
+<div class="text">
+<div class="task" style="font-size:15px; margin:0"><span class="k">One of the six StrategyQA exemplars (appendix prompt)</span>Q: Yes or no: Would a pear sink in water?<br>A: <mark>The density of a pear is about 0.6 g/cm³, which is less than water. Objects less dense than water float. Thus, a pear would float.</mark> So the answer is no.</div>
+</div>
+<div class="text">
+<p class="plain" style="font-size:18px; margin:0 0 8px 0">At PaLM 540B chain of thought beats standard prompting on all five tasks; on CSQA the gain is minimal.</p>
+<p class="plain" style="font-size:18px; margin:0">StrategyQA: 75.6 in the text (the appendix table prints 77.8), against a prior best of 69.4. Sports: 95.4, against 84 for an unaided sports enthusiast.</p>
+</div>
+</div>
 </div>
 
 <p class="footnote">Wei et al. 2022 · §4, Fig. 7. CSQA: commonsense questions about the world. StrategyQA: multi-hop yes/no questions. Date: infer a date from context. Sports: is a sports sentence plausible. SayCan: map an instruction to robot actions</p>
 
 Note:
-Section 4 changes the task type: five commonsense datasets, shown for PaLM at 8B, 62B and 540B. CSQA asks commonsense questions about the world, StrategyQA needs a multi-hop strategy, Date and Sports come from the BIG-bench collection, and SayCan maps a natural-language instruction to a sequence of robot actions. The prompts follow the same recipe: chains of thought written by hand for a handful of exemplars. Point at the blue line against the black one in each panel. Scaling up improves standard prompting on every task, and chain of thought adds further gains that the paper says appear largest at 540B (not quite so for Sports, where 62B gains more, ours). On StrategyQA, the paper's text says PaLM 540B reaches 75.6 against a prior best of 69.4 (the appendix table prints 77.8 for the same cell, ours), and on sports understanding 95.4 against an unaided sports enthusiast at 84. On CSQA the two lines are almost on top of each other at 540B. The appendix notes chain of thought did not help GPT-3 on CSQA and StrategyQA.
+Section 4 changes the task type: five commonsense datasets, shown for PaLM at 8B, 62B and 540B. CSQA asks commonsense questions about the world, StrategyQA needs a multi-hop strategy, Date and Sports come from the BIG-bench collection, and SayCan maps a natural-language instruction to a sequence of robot actions. The prompts follow the same recipe: chains of thought written by hand for a handful of exemplars. The box on the left is one of the six StrategyQA exemplars from the appendix prompt: a yes-or-no question whose answer needs an unstated fact, here the density of a pear, and a chain that states it. Point at the blue line against the black one in each panel. Scaling up improves standard prompting on every task, and chain of thought adds further gains that the paper says appear largest at 540B (not quite so for Sports, where 62B gains more, ours). On StrategyQA, the paper's text says PaLM 540B reaches 75.6 against a prior best of 69.4 (the appendix table prints 77.8 for the same cell, ours), and on sports understanding 95.4 against an unaided sports enthusiast at 84. On CSQA the two lines are almost on top of each other at 540B. The appendix notes chain of thought did not help GPT-3 on CSQA and StrategyQA.
 
 ---
 
@@ -328,7 +339,28 @@ Section 5 asks whether a chain of thought helps the model go beyond the length o
 <p class="footnote">Wei et al. 2022 · §6, the limitations paragraph, shortened</p>
 
 Note:
-These are the four limitations in §6, in the paper's order. First, the chain emulates how a person thinks, but whether the network is actually reasoning is left open. Second, annotation: hand-writing eight chains is cheap, but doing it for a finetuning set could be prohibitive; the authors suggest synthetic data or zero-shot generalisation, which is the next reading. Third, no guarantee of correct reasoning paths, which can lead to both correct and incorrect answers. Fourth, because it appears only at large scale, it is costly to serve in real applications, and further research could induce reasoning in smaller models. Notice the third point against the second slide: the "window into the model" property is real only if the chain reflects what happened. The paper does not test that directly beyond the small manual check in the appendix (ours).
+These are the four limitations in §6, in the paper's order. First, the chain emulates how a person thinks, but whether the network is actually reasoning is left open. Second, annotation: hand-writing eight chains is cheap, but doing it for a finetuning set could be prohibitive; the authors suggest synthetic data or zero-shot generalisation, which Kojima et al., two readings on, take up. Third, no guarantee of correct reasoning paths, which can lead to both correct and incorrect answers. Fourth, because it appears only at large scale, it is costly to serve in real applications, and further research could induce reasoning in smaller models. Notice the third point against §2's second property: the "window into the model" property is real only if the chain reflects what happened. The paper does not test that directly beyond the small manual check in the appendix (ours).
+
+---
+
+<p class="eyebrow"><span class="paper">Wei et al. 2022</span> · App. A.2 and A.3</p>
+
+## Frequently Asked Questions
+
+<div class="rows">
+<div class="text">
+
+- It helps most when the task needs multi-step reasoning, the model is large, and the scaling curve is flat.
+- It helps less when one or more of those fail: one- and two-step MAWPS subsets, where PaLM 540B is already at 90 or higher, gain little.
+- Prompt engineering still matters: on coin flip, LaMDA 137B ranged from 99.6 with annotator A's chains to 71.4 with annotator C's, though both beat standard prompting at 50.0.
+
+</div>
+</div>
+
+<p class="footnote">Wei et al. 2022 · App. A.2 and A.3, two FAQ answers. MAWPS: a repository of maths word problems. Coin flip: is the coin still heads up after people flip or do not flip it</p>
+
+Note:
+Two FAQ answers from Appendix A. On when it helps: from their experiments, the authors' intuition is that chain of thought helps the most when three conditions are met: the task is challenging and needs multi-step reasoning, a large model is used, and the scaling curve for standard prompting is relatively flat. The gain is largest for PaLM 540B on GSM8K, which meets all three, and small on the easy MAWPS subsets, where the model is already above 90 and there is little room. On prompt engineering: results are fairly robust for arithmetic, but they say plainly that prompt engineering still matters. Coin flip varied from 99.6 for annotator A to 71.4 for annotator C. They also report a task, reversing a list of five items, where two co-authors could not write a working chain and a third could. The intuition is stated as an intuition, not tested (ours).
 
 ---
 
@@ -356,27 +388,6 @@ These are the four limitations in §6, in the paper's order. First, the chain em
 
 Note:
 This slide is two separate checks, so read the table as two blocks. Sample 1: the authors took 50 random GSM8K questions that LaMDA 137B answered correctly and read each chain. In 49, the logic and the maths were both correct; five of those had small flaws, such as an underspecified or unrelated statement, but the reasoning still held. One reached the right answer through wrong reasoning, which the paper calls correct by chance. Sample 2: separately, they took 50 random questions the model got wrong, and sorted each chain by the smallest change that would make it correct. These percentages are out of those 50 wrong answers. Calculator error only, 8 percent, so 4 chains: everything right except the arithmetic; and giving the model an external calculator did lift GSM8K from 14.3 to 17.3. Symbol mapping, 16 percent, 8 chains: the words are right but a number in an equation is wrong, so fixing the equations alone makes it correct. One step missing, 22 percent, 11 chains. Together these three are the paper's "46 percent almost correct". The other 54 percent, 27 chains, need substantial edits; almost all misunderstand the question, and 8 of the 27 are also incoherent. The paper adds that 34 percent of the wrong chains had a calculator error on top of another error, and it sorted them by the other error. Two caveats (ours): the main text says all correct answers had correct chains except two, while the appendix says one; and the check is easy on free-response maths, where a right number is hard to hit by luck. The appendix says multiple-choice and yes-or-no tasks are far more likely to be right by chance.
-
----
-
-<p class="eyebrow"><span class="paper">Wei et al. 2022</span> · App. A.2 and A.3</p>
-
-## Frequently Asked Questions
-
-<div class="rows">
-<div class="text">
-
-- It helps most when the task needs multi-step reasoning, the model is large, and the scaling curve is flat.
-- It helps less when one or more of those fail: one- and two-step MAWPS subsets, where PaLM 540B is already at 90 or higher, gain little.
-- Prompt engineering still matters: coin flip ranged from 99.6 to 71.4 across annotators, though both beat standard prompting at 50.0.
-
-</div>
-</div>
-
-<p class="footnote">Wei et al. 2022 · App. A.2 and A.3, two FAQ answers. MAWPS: a repository of maths word problems. Coin flip: is the coin still heads up after people flip or do not flip it</p>
-
-Note:
-Two FAQ answers from Appendix A. On when it helps: from their experiments, the authors' intuition is that chain of thought helps the most when three conditions are met: the task is challenging and needs multi-step reasoning, a large model is used, and the scaling curve for standard prompting is relatively flat. The gain is largest for PaLM 540B on GSM8K, which meets all three, and small on the easy MAWPS subsets, where the model is already above 90 and there is little room. On prompt engineering: results are fairly robust for arithmetic, but they say plainly that prompt engineering still matters. Coin flip varied from 99.6 for annotator A to 71.4 for annotator C. They also report a task, reversing a list of five items, where two co-authors could not write a working chain and a third could. The intuition is stated as an intuition, not tested (ours).
 
 
 ---
