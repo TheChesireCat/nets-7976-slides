@@ -4,7 +4,7 @@
 <p class="subtitle">Reasoning in Large Language Models</p>
 
 Note:
-Reasoning: how a language model gets from a question to an answer in several steps. Seven readings, each walked in its own order: six papers in the order they were first posted, chain of thought, self-consistency, zero-shot chain of thought, ReAct, universal self-consistency for free-text answers and DeepSeek-R1, then a survey that places them on one map.
+Reasoning: how a language model gets from a question to an answer in several steps. Six readings, each walked in its own order, in the order they were first posted: chain of thought, self-consistency, zero-shot chain of thought, ReAct, universal self-consistency for free-text answers and DeepSeek-R1.
 
 
 ---
@@ -23,15 +23,14 @@ Reasoning: how a language model gets from a question to an answer in several ste
   <tr><td>Yao et al. 2022 (ReAct)</td><td>does interleaving reasoning with actions, such as a search, help?</td></tr>
   <tr><td>Chen et al. 2023</td><td>how do we vote when the answers are free text?</td></tr>
   <tr><td>DeepSeek-AI 2025 (R1)</td><td>can reinforcement learning on final answers alone teach a model to reason?</td></tr>
-  <tr class="total"><td>Plaat et al. 2024 (survey)</td><td>what are the parts of a multi-step reasoning method?</td></tr>
 </table>
 
 </div>
 
-<p class="footnote">Papers in order of first arXiv posting, then the survey. arXiv IDs: Wei 2201.11903, Wang 2203.11171, Kojima 2205.11916, Yao 2210.03629, Chen 2311.17311, DeepSeek-R1 2501.12948, Plaat 2407.11511</p>
+<p class="footnote">Papers in order of first arXiv posting. arXiv IDs: Wei 2201.11903, Wang 2203.11171, Kojima 2205.11916, Yao 2210.03629, Chen 2311.17311, DeepSeek-R1 2501.12948</p>
 
 Note:
-Seven readings, each in its own order. First the six papers in the order they were posted. Wei and colleagues, January 2022, show a large model a few worked examples and it writes out its reasoning. Wang and colleagues, March 2022, sample many reasoning paths and take the most common answer. Kojima and colleagues, May 2022, get the chain of thought with one sentence and no examples. ReAct, October 2022, lets the model act between its thoughts, for example search Wikipedia. Chen and colleagues, November 2023, extend the self-consistency vote to free-text answers. Last, DeepSeek-R1 trains reasoning in with reinforcement learning, rewarding only correct final answers and the right format. We end with the survey by Plaat and colleagues, which sorts all of these into one map: a reasoning method generates steps, evaluates them, and controls which to pursue. Week 6 ended on emergence; chain of thought was one of its examples, and we will see it again in Wei's Figure 4.
+Six readings, each in its own order, taken in the order they were posted. Wei and colleagues, January 2022, show a large model a few worked examples and it writes out its reasoning. Wang and colleagues, March 2022, sample many reasoning paths and take the most common answer. Kojima and colleagues, May 2022, get the chain of thought with one sentence and no examples. ReAct, October 2022, lets the model act between its thoughts, for example search Wikipedia. Chen and colleagues, November 2023, extend the self-consistency vote to free-text answers. Last, DeepSeek-R1 trains reasoning in with reinforcement learning, rewarding only correct final answers and the right format. Week 6 ended on emergence; chain of thought was one of its examples, and we will see it again in Wei's Figure 4.
 
 
 ---
@@ -39,14 +38,14 @@ Seven readings, each in its own order. First the six papers in the order they we
 
 <!-- .slide: class="cover divider" -->
 
-<p class="kicker">Reading 1 of 7</p>
+<p class="kicker">Reading 1 of 6</p>
 <h1>Wei et al. 2022</h1>
 <p class="subtitle">Chain-of-Thought Prompting Elicits Reasoning in Large Language Models</p>
 <p class="question">Does writing out the working make a model reason better?</p>
-<ol class="track" style="grid-template-columns: repeat(7, 1fr); gap: 12px"><li class="now">Wei 2022<span>chain of thought</span></li><li>Wang 2022<span>self-consistency</span></li><li>Kojima 2022<span>zero-shot</span></li><li>Yao 2022<span>reason and act</span></li><li>Chen 2023<span>free-text vote</span></li><li>R1 2025<span>reinforcement learning</span></li><li>Plaat 2024<span>the survey</span></li></ol>
+<ol class="track" style="grid-template-columns: repeat(6, 1fr); gap: 12px"><li class="now">Wei 2022<span>chain of thought</span></li><li>Wang 2022<span>self-consistency</span></li><li>Kojima 2022<span>zero-shot</span></li><li>Yao 2022<span>reason and act</span></li><li>Chen 2023<span>free-text vote</span></li><li>R1 2025<span>reinforcement learning</span></li></ol>
 
 Note:
-Reading 1 of 7. Wei and colleagues at Google Brain, 2022, a NeurIPS paper. It is short: an introduction, the method in one section, then arithmetic, commonsense and symbolic experiments, a discussion that holds the limitations, and long appendices. We go through it in that order, and the appendix material is optional sub-slides.
+Reading 1 of 6. Wei and colleagues at Google Brain, 2022, a NeurIPS paper. It is short: an introduction, the method in one section, then arithmetic, commonsense and symbolic experiments, a discussion that holds the limitations, and long appendices. We go through it in that order, and the appendix material is optional sub-slides.
 
 ---
 
@@ -386,14 +385,14 @@ Two FAQ answers from Appendix A. On when it helps: from their experiments, the a
 
 <!-- .slide: class="cover divider" -->
 
-<p class="kicker">Reading 2 of 7</p>
+<p class="kicker">Reading 2 of 6</p>
 <h1>Wang et al. 2022</h1>
 <p class="subtitle">Self-Consistency Improves Chain of Thought Reasoning in Language Models</p>
 <p class="question">Is one chain enough, or should we sample many and vote?</p>
-<ol class="track" style="grid-template-columns: repeat(7, 1fr); gap: 12px"><li class="done">Wei 2022<span>chain of thought</span></li><li class="now">Wang 2022<span>self-consistency</span></li><li>Kojima 2022<span>zero-shot</span></li><li>Yao 2022<span>reason and act</span></li><li>Chen 2023<span>free-text vote</span></li><li>R1 2025<span>reinforcement learning</span></li><li>Plaat 2024<span>the survey</span></li></ol>
+<ol class="track" style="grid-template-columns: repeat(6, 1fr); gap: 12px"><li class="done">Wei 2022<span>chain of thought</span></li><li class="now">Wang 2022<span>self-consistency</span></li><li>Kojima 2022<span>zero-shot</span></li><li>Yao 2022<span>reason and act</span></li><li>Chen 2023<span>free-text vote</span></li><li>R1 2025<span>reinforcement learning</span></li></ol>
 
 Note:
-Reading 2 of 7. Wang and colleagues at Google Research, Brain Team, posted this in March 2022; the version we use is the ICLR 2023 one. It builds directly on the chain-of-thought paper we just read, posted two months after it. The paper is short and runs in this order: the abstract and introduction with one overview figure, the method in Section 2, the experiments in Section 3 (setup, main results, a study where chain of thought hurts, comparisons with other approaches, and additional studies), then related work and a short conclusion. We walk it in that order, and the optional slides hang below the main ones.
+Reading 2 of 6. Wang and colleagues at Google Research, Brain Team, posted this in March 2022; the version we use is the ICLR 2023 one. It builds directly on the chain-of-thought paper we just read, posted two months after it. The paper is short and runs in this order: the abstract and introduction with one overview figure, the method in Section 2, the experiments in Section 3 (setup, main results, a study where chain of thought hurts, comparisons with other approaches, and additional studies), then related work and a short conclusion. We walk it in that order, and the optional slides hang below the main ones.
 
 ---
 
@@ -929,14 +928,14 @@ Figure 5 is one scatter plot on GSM8K: consistency on the x-axis, the percentage
 
 <!-- .slide: class="cover divider" -->
 
-<p class="kicker">Reading 3 of 7</p>
+<p class="kicker">Reading 3 of 6</p>
 <h1>Kojima et al. 2022</h1>
 <p class="subtitle">Large Language Models are Zero-Shot Reasoners</p>
 <p class="question">Do we even need worked examples?</p>
-<ol class="track" style="grid-template-columns: repeat(7, 1fr); gap: 12px"><li class="done">Wei 2022<span>chain of thought</span></li><li class="done">Wang 2022<span>self-consistency</span></li><li class="now">Kojima 2022<span>zero-shot</span></li><li>Yao 2022<span>reason and act</span></li><li>Chen 2023<span>free-text vote</span></li><li>R1 2025<span>reinforcement learning</span></li><li>Plaat 2024<span>the survey</span></li></ol>
+<ol class="track" style="grid-template-columns: repeat(6, 1fr); gap: 12px"><li class="done">Wei 2022<span>chain of thought</span></li><li class="done">Wang 2022<span>self-consistency</span></li><li class="now">Kojima 2022<span>zero-shot</span></li><li>Yao 2022<span>reason and act</span></li><li>Chen 2023<span>free-text vote</span></li><li>R1 2025<span>reinforcement learning</span></li></ol>
 
 Note:
-Reading 3 of 7. Kojima and colleagues at the University of Tokyo and Google Research, posted in May 2022, four months after Wei et al. and two months after self-consistency, published at NeurIPS 2022. It is a short paper and we walk it in its own order: the abstract, the introduction's Figure 1, the two-stage method of Section 3, the experiment setup of Section 4, and all six results paragraphs of Section 4.1: Tables 1 and 2, model size, error analysis, and how the choice of prompt affects each method.
+Reading 3 of 6. Kojima and colleagues at the University of Tokyo and Google Research, posted in May 2022, four months after Wei et al. and two months after self-consistency, published at NeurIPS 2022. It is a short paper and we walk it in its own order: the abstract, the introduction's Figure 1, the two-stage method of Section 3, the experiment setup of Section 4, and all six results paragraphs of Section 4.1: Tables 1 and 2, model size, error analysis, and how the choice of prompt affects each method.
 
 ---
 
@@ -1119,7 +1118,7 @@ Table 2 places zero-shot chain of thought among other baselines on the two arith
 <p class="footnote">Kojima et al. 2022 · Table 2 and App. D, accuracy %; the few-shot rows are quoted from the two previous readings. 40 paths: from the App. D table; the paper does not give its sampling settings. The introduction quotes Wei et al.'s PaLM number as 58.1; the table prints 56.9 (ours). MultiArith: not reported for the quoted rows</p>
 
 Note:
-The bottom block of Table 2 repeats the comparison on PaLM 540B, a different, larger model. Zero-shot scores 25.5 and 12.5; zero-shot chain of thought 66.1 and 43.0, a gain of similar size to text-davinci-002. The third row adds self-consistency, the method of the reading we just finished: sample 40 reasoning paths after the same "Let's think step by step" prompt and take a majority vote of the answers. The paper's appendix gives the 40. GSM8K goes from 43.0 to 70.1. The orange rows are not new runs: the paper quotes Wei et al.'s few-shot numbers on the same model, 17.9 and 56.9, and Wang et al.'s few-shot chain of thought with 40 voted paths, 74.4. So on GSM8K, voting closes most of the gap between zero-shot and few-shot: 70.1 against 74.4. (Ours) The introduction quotes Wei's PaLM figure as 58.1, but the paper's own tables print 56.9, so use 56.9. The survey we read last prints 70 percent for zero-shot chain of thought on GSM8K; that is this voting number, not the greedy 43.0.
+The bottom block of Table 2 repeats the comparison on PaLM 540B, a different, larger model. Zero-shot scores 25.5 and 12.5; zero-shot chain of thought 66.1 and 43.0, a gain of similar size to text-davinci-002. The third row adds self-consistency, the method of the reading we just finished: sample 40 reasoning paths after the same "Let's think step by step" prompt and take a majority vote of the answers. The paper's appendix gives the 40. GSM8K goes from 43.0 to 70.1. The orange rows are not new runs: the paper quotes Wei et al.'s few-shot numbers on the same model, 17.9 and 56.9, and Wang et al.'s few-shot chain of thought with 40 voted paths, 74.4. So on GSM8K, voting closes most of the gap between zero-shot and few-shot: 70.1 against 74.4. (Ours) The introduction quotes Wei's PaLM figure as 58.1, but the paper's own tables print 56.9, so use 56.9. A later survey, Plaat and colleagues 2024, prints 70 percent for zero-shot chain of thought on GSM8K; that is this voting number, not the greedy 43.0.
 
 ---
 
@@ -1282,14 +1281,14 @@ The last paragraph of the results turns the question around: how sensitive is fe
 
 <!-- .slide: class="cover divider" -->
 
-<p class="kicker">Reading 4 of 7</p>
+<p class="kicker">Reading 4 of 6</p>
 <h1>Yao et al. 2022</h1>
 <p class="subtitle">ReAct: Synergizing Reasoning and Acting in Language Models</p>
 <p class="question">What if the model can look things up between thoughts?</p>
-<ol class="track" style="grid-template-columns: repeat(7, 1fr); gap: 12px"><li class="done">Wei 2022<span>chain of thought</span></li><li class="done">Wang 2022<span>self-consistency</span></li><li class="done">Kojima 2022<span>zero-shot</span></li><li class="now">Yao 2022<span>reason and act</span></li><li>Chen 2023<span>free-text vote</span></li><li>R1 2025<span>reinforcement learning</span></li><li>Plaat 2024<span>the survey</span></li></ol>
+<ol class="track" style="grid-template-columns: repeat(6, 1fr); gap: 12px"><li class="done">Wei 2022<span>chain of thought</span></li><li class="done">Wang 2022<span>self-consistency</span></li><li class="done">Kojima 2022<span>zero-shot</span></li><li class="now">Yao 2022<span>reason and act</span></li><li>Chen 2023<span>free-text vote</span></li><li>R1 2025<span>reinforcement learning</span></li></ol>
 
 Note:
-Reading 4 of 7. Yao and colleagues at Princeton and Google Brain, first posted in October 2022 and published at ICLR 2023. We walk it in its own order: the abstract, Figure 1 in the introduction, Section 2's method and its four claimed features, Section 3 on question answering and fact checking (setup, methods, and the four results paragraphs), Section 4 on the game and the shop (setup, results, and the Inner Monologue ablation), and last the appendix example where a person edits two thoughts.
+Reading 4 of 6. Yao and colleagues at Princeton and Google Brain, first posted in October 2022 and published at ICLR 2023. We walk it in its own order: the abstract, Figure 1 in the introduction, Section 2's method and its four claimed features, Section 3 on question answering and fact checking (setup, methods, and the four results paragraphs), Section 4 on the game and the shop (setup, results, and the Inner Monologue ablation), and last the appendix example where a person edits two thoughts.
 
 ---
 
@@ -1738,14 +1737,14 @@ Appendix A.3, Figure 5, which backs feature D from Section 2. Left, panel a: a R
 
 <!-- .slide: class="cover divider" -->
 
-<p class="kicker">Reading 5 of 7</p>
+<p class="kicker">Reading 5 of 6</p>
 <h1>Chen et al. 2023</h1>
 <p class="subtitle">Universal Self-Consistency for Large Language Model Generation</p>
 <p class="question">How do we vote when answers are free text?</p>
-<ol class="track" style="grid-template-columns: repeat(7, 1fr); gap: 12px"><li class="done">Wei 2022<span>chain of thought</span></li><li class="done">Wang 2022<span>self-consistency</span></li><li class="done">Kojima 2022<span>zero-shot</span></li><li class="done">Yao 2022<span>reason and act</span></li><li class="now">Chen 2023<span>free-text vote</span></li><li>R1 2025<span>reinforcement learning</span></li><li>Plaat 2024<span>the survey</span></li></ol>
+<ol class="track" style="grid-template-columns: repeat(6, 1fr); gap: 12px"><li class="done">Wei 2022<span>chain of thought</span></li><li class="done">Wang 2022<span>self-consistency</span></li><li class="done">Kojima 2022<span>zero-shot</span></li><li class="done">Yao 2022<span>reason and act</span></li><li class="now">Chen 2023<span>free-text vote</span></li><li>R1 2025<span>reinforcement learning</span></li></ol>
 
 Note:
-Reading 5 of 7. Chen and colleagues at Google, November 2023, again with Xuezhi Wang and Denny Zhou: a direct follow-up to Wang's self-consistency, three readings back. It is short and we walk it in its own order: the abstract, the introduction, the background on self-consistency, the method with Figures 1 and 2, the evaluation setup, the four main results paragraphs, the three ablations, the discussion of how often USC and self-consistency pick the same response, and the limitations section with the oracle comparison from Appendix A.
+Reading 5 of 6. Chen and colleagues at Google, November 2023, again with Xuezhi Wang and Denny Zhou: a direct follow-up to Wang's self-consistency, three readings back. It is short and we walk it in its own order: the abstract, the introduction, the background on self-consistency, the method with Figures 1 and 2, the evaluation setup, the four main results paragraphs, the three ablations, the discussion of how often USC and self-consistency pick the same response, and the limitations section with the oracle comparison from Appendix A.
 
 ---
 
@@ -2210,14 +2209,14 @@ Section 6 lists four limitations. First, self-consistency can use any number of 
 
 <!-- .slide: class="cover divider" -->
 
-<p class="kicker">Reading 6 of 7</p>
+<p class="kicker">Reading 6 of 6</p>
 <h1>DeepSeek-AI 2025</h1>
 <p class="subtitle">DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</p>
 <p class="question">Can reinforcement learning alone teach a model to reason?</p>
-<ol class="track" style="grid-template-columns: repeat(7, 1fr); gap: 12px"><li class="done">Wei 2022<span>chain of thought</span></li><li class="done">Wang 2022<span>self-consistency</span></li><li class="done">Kojima 2022<span>zero-shot</span></li><li class="done">Yao 2022<span>reason and act</span></li><li class="done">Chen 2023<span>free-text vote</span></li><li class="now">R1 2025<span>reinforcement learning</span></li><li>Plaat 2024<span>the survey</span></li></ol>
+<ol class="track" style="grid-template-columns: repeat(6, 1fr); gap: 12px"><li class="done">Wei 2022<span>chain of thought</span></li><li class="done">Wang 2022<span>self-consistency</span></li><li class="done">Kojima 2022<span>zero-shot</span></li><li class="done">Yao 2022<span>reason and act</span></li><li class="done">Chen 2023<span>free-text vote</span></li><li class="now">R1 2025<span>reinforcement learning</span></li></ol>
 
 Note:
-Reading 6 of 7. DeepSeek-AI, January 2025; we read the later, journal-style version, whose main text is short and whose supplementary material is long. We walk the main text in its own order. The abstract and the introduction. Then Section 2 on DeepSeek-R1-Zero: Group Relative Policy Optimization, with the comparison to PPO that the section points to, the objective, the advantage and the training settings; the reward design; and the results subsection, with the template, the AIME and length curves, the "aha moment" and the reflective-word counts. Then Section 3 on the multi-stage R1 pipeline, its stage-by-stage table, the limitations, the distilled models and a few supplementary slides.
+Reading 6 of 6. DeepSeek-AI, January 2025; we read the later, journal-style version, whose main text is short and whose supplementary material is long. We walk the main text in its own order. The abstract and the introduction. Then Section 2 on DeepSeek-R1-Zero: Group Relative Policy Optimization, with the comparison to PPO that the section points to, the objective, the advantage and the training settings; the reward design; and the results subsection, with the template, the AIME and length curves, the "aha moment" and the reflective-word counts. Then Section 3 on the multi-stage R1 pipeline, its stage-by-stage table, the limitations, the distilled models and a few supplementary slides.
 
 ---
 
@@ -2525,26 +2524,44 @@ Section 3 opens with the reason for a second model. R1-Zero has strong reasoning
 
 ---
 
-<p class="eyebrow"><span class="paper">DeepSeek-AI 2025</span> · §3 and Supplementary B.3 · the four stages</p>
+<p class="eyebrow"><span class="paper">DeepSeek-AI 2025</span> · §2, §3 and Supplementary B.3 · step by step, R1-Zero to Dev-2</p>
 
 ## DeepSeek-R1
 
 <div class="rows">
-<table class="rules ens" style="font-size:16px">
-  <tr><td>stage</td><td>starts from</td><td>trained on</td><td>method</td><td>gives</td></tr>
-  <tr><td>1 cold start</td><td>V3 Base</td><td>thousands of long chains of thought: R1-Zero samples kept if correct and readable, rewritten by humans and DeepSeek-V3 into a first-person, conversational, one-language style</td><td>SFT</td><td>Dev-1</td></tr>
-  <tr><td>2 reasoning RL</td><td>Dev-1</td><td>maths, code, STEM and logic prompts</td><td>GRPO; rule rewards plus a language reward</td><td>Dev-2</td></tr>
-  <tr><td>3 rejection sampling and SFT</td><td>V3 Base, again</td><td>about 800K examples: 600K correct reasoning samples from Dev-2, 200K non-reasoning (writing, factual questions, translation, software)</td><td>SFT</td><td>Dev-3</td></tr>
-  <tr><td>4 final RL</td><td>Dev-3</td><td>reasoning and general prompts</td><td>GRPO; rule rewards plus helpful and safety reward models</td><td>R1</td></tr>
+<table class="rules" style="font-size:17px">
+  <tr><td style="width:24%">stage</td><td>what is done</td><td style="width:23%">what changes in Table 3</td></tr>
+  <tr><td><span class="sw grey"></span><b>0 · R1-Zero</b>, the prerequisite<br>from V3 Base, no SFT</td><td>GRPO with rule rewards only: accuracy (the final maths answer checks out, the code passes its tests) and format (reasoning inside &lt;think&gt; tags, the answer inside &lt;answer&gt; tags). Its chains of thought grow long, with checking and reflection, but are hard to read and mix English and Chinese. Its samples seed stage 1.</td><td>AIME 2024: 77.9</td></tr>
+  <tr><td><span class="sw" style="background:#b3d1f4"></span><b>1 · cold-start SFT ▸ Dev-1</b><br>from V3 Base, 2–3 epochs</td><td>Fine-tune on thousands of long chains of thought: R1-Zero samples kept if correct and readable, rewritten by DeepSeek-V3 and humans into a first-person, conversational, one-language style with a summary at the end.</td><td>IF-Eval 46.6 ▸ 71.7, ArenaHard 53.6 ▸ 77.0; AIME 77.9 ▸ 59.0, which the paper puts down to the small dataset</td></tr>
+  <tr><td><span class="sw" style="background:#6ea6ea"></span><b>2 · reasoning RL ▸ Dev-2</b><br>from Dev-1</td><td>GRPO as for R1-Zero, on maths, code, STEM and logic prompts, with the rule rewards plus a language reward: the share of chain-of-thought words in the question's language.</td><td>AIME 59.0 ▸ 74.0, still below R1-Zero; Codeforces rating 1534 ▸ 1687</td></tr>
 </table>
-<p class="plain" style="font-size:17px; margin:0">Stage 3 starts again from V3 Base, so the weights from stage 2 are not kept, only their samples (ours, from Fig. 2).</p>
-<p class="plain" style="font-size:17px; margin:0">The paper on the first-person style: the "vivid reasoning patterns primarily reflect DeepSeek-engineered heuristics", not human-like intelligence acquired by the model.</p>
+<p class="plain" style="font-size:16px; margin:0">The paper on the first-person style of stage 1: the "vivid reasoning patterns primarily reflect DeepSeek-engineered heuristics", not human-like intelligence acquired by the model.</p>
 </div>
 
-<p class="footnote">DeepSeek-AI 2025 · §3, Fig. 2 and Supplementary B.3. Table ours. <b>Rejection sampling</b>: sample several responses per prompt and keep only the correct ones. Supp. Table 5 counts 804,745 SFT examples. Quote: Supp. B.3.2 (cold start)</p>
+<p class="footnote">DeepSeek-AI 2025 · §2.2, §3, Table 3, Supp. B.3 and B.4.2. Walk ours. <b>SFT</b>: supervised fine-tuning on fixed examples. <b>IF-Eval</b>: following format instructions; <b>ArenaHard</b>: open questions judged by GPT-4; <b>AIME 2024</b>: 30 competition maths problems; <b>Codeforces</b>: contest programming, as a rating</p>
 
 Note:
-The same pipeline as a table, with the data from the supplementary data recipe. Stage 1, cold start: thousands of reasoning prompts; R1-Zero writes several answers each at temperature 1; only answers with a correct final result and a readable format are kept, checked with sympy for maths and with rules against repetition and language mixing; DeepSeek-V3 then rewrites the reasoning and the summary, and humans rewrite some traces into a conversational style that are used as examples. The supplementary says the motivation is product-driven: users find first-person reasoning more intuitive, R1-Zero tends to say "we" or no pronoun, R1 says "I". It adds that such patterns may elicit unwarranted trust, and that they reflect DeepSeek-engineered heuristics rather than human-like intelligence. That is worth setting next to the "aha moment" from Section 2. Stage 2: RL on reasoning prompts with the rule rewards and a language-consistency reward. Stage 3: rejection sampling from the stage-2 model gives about 600 thousand correct reasoning samples, with mixed-language, long-paragraph and code-block chains filtered out; about 200 thousand non-reasoning samples come from the DeepSeek-V3 pipeline. Note, ours, from the figure: this fine-tuning starts from V3 Base again, so the reasoning enters R1 through the stage-2 model's samples. Stage 4: RL on mixed prompts with rule rewards for reasoning and reward models for general data.
+The pipeline step by step, with the number from Table 3 that each step moves. Step zero is the prerequisite, R1-Zero: GRPO straight on V3 Base with no fine-tuning first, rewarded only by rules, accuracy and format. Its chains of thought grow long and reflective and it reaches 77.9 on AIME 2024, but they are hard to read and mix English and Chinese, and its samples are what bootstraps everything after. Stage 1, the cold start, produces Dev-1: V3 Base fine-tuned for two to three epochs on thousands of long chains of thought, R1-Zero samples kept if correct and readable, then rewritten by DeepSeek-V3 and by humans into a first-person, conversational style in one language, with a summary at the end. Instruction following jumps, IF-Eval from 46.6 to 71.7 and ArenaHard from 53.6 to 77.0, but AIME drops from 77.9 to 59.0, which the paper puts down to the limited size of the cold-start data. The supplementary says the first-person style is a product choice and that the vivid reasoning patterns reflect DeepSeek-engineered heuristics; set that beside the aha moment from Section 2. Stage 2, reasoning RL, produces Dev-2: the same rule-based GRPO as R1-Zero, now from Dev-1, on maths, code, STEM and logic, plus the language-consistency reward. AIME comes back to 74.0, still below R1-Zero's 77.9 (ours), and the Codeforces rating climbs from 1534 to 1687.
+
+---
+
+<p class="eyebrow"><span class="paper">DeepSeek-AI 2025</span> · §3 and Supplementary B.3 · step by step, Dev-3 to R1</p>
+
+## DeepSeek-R1
+
+<div class="rows">
+<table class="rules" style="font-size:17px">
+  <tr><td style="width:24%">stage</td><td>what is done</td><td style="width:23%">what changes in Table 3</td></tr>
+  <tr><td><span class="sw" style="background:#257de0"></span><b>3 · rejection sampling and SFT ▸ Dev-3</b><br>from V3 Base again, 2–3 epochs</td><td>About 800K examples. Reasoning, about 600K: several answers per prompt sampled from Dev-2, only the correct ones kept, checked by rules or, where no rule fits, by DeepSeek-V3 against the reference answer; chains with mixed languages, long paragraphs or code blocks dropped. Non-reasoning, about 200K: writing, factual questions, questions about the model itself and translation from DeepSeek-V3's SFT data, plus program repair and web front-end work; V3 writes a chain of thought for harder prompts, none for "hello".</td><td>AlpacaEval 2.0 55.8 ▸ 62.1, Aider-Polyglot 25.6 ▸ 44.8</td></tr>
+  <tr><td><span class="sw" style="background:#154f92"></span><b>4 · final RL ▸ R1</b><br>from Dev-3, 1,700 steps, temperature 0.7</td><td>GRPO on reasoning and general prompts. Reasoning: the rule rewards. General: the helpful reward model, which scores only the final summary, and the safety reward model, which scores the whole response, chain of thought included. The language reward on everything. General data and preference rewards only in the last 400 steps, because longer use led to reward hacking.</td><td>AIME 79.8, Codeforces rating 2029, AlpacaEval 87.6, ArenaHard 92.3; R1-Zero stays best on GPQA Diamond and CNMO</td></tr>
+</table>
+<p class="plain" style="font-size:16px; margin:0">Stage 3 starts again from V3 Base, so the weights from stage 2 are not kept, only its samples (ours, from Fig. 2).</p>
+</div>
+
+<p class="footnote">DeepSeek-AI 2025 · §3, Table 3, Supp. B.3.3 and B.5. Walk ours. <b>Rejection sampling</b>: sample several responses per prompt and keep only the correct ones; Supp. Table 5 counts 804,745 SFT examples. <b>AlpacaEval 2.0</b>: chat answers judged against a reference model; <b>Aider-Polyglot</b>: code edits in several languages</p>
+
+Note:
+The second half of the walk. Stage 3, rejection sampling and fine-tuning, produces Dev-3, and starts from V3 Base again, not from Dev-2 (ours, from Figure 2): what carries over from stage 2 is its samples, not its weights. About 800 thousand examples, two to three epochs. The reasoning part, about 600 thousand: for each prompt several answers are sampled from Dev-2 and only the correct ones kept; most are checked by rules, and where no rule fits, DeepSeek-V3 compares the answer with the reference, a generative reward model; chains of thought with mixed languages, long paragraphs or code blocks are filtered out. The non-reasoning part, about 200 thousand, reuses DeepSeek-V3's fine-tuning data for writing, factual questions, self-cognition and translation, and adds software engineering, program repair and front-end web development; V3 writes a chain of thought for some prompts, but a simple "hello" gets none. AlpacaEval rises from 55.8 to 62.1 and Aider-Polyglot from 25.6 to 44.8. Stage 4, the final RL, produces R1: 1,700 GRPO steps from Dev-3 at temperature 0.7, on reasoning prompts with the rule rewards and on general prompts with the helpful reward model, which looks only at the final summary, and the safety reward model, which looks at the whole response. The language reward applies throughout. General data and the preference rewards enter only in the last 400 steps, because longer training with them led to reward hacking, which the Training Details slides show. R1 ends at 79.8 on AIME, a Codeforces rating of 2029, 87.6 on AlpacaEval and 92.3 on ArenaHard; R1-Zero is still the best of the five on GPQA Diamond and CNMO 2024.
 
 ---
 
@@ -2578,31 +2595,59 @@ For general data, where no rule can check the answer, R1 uses reward models, bui
 
 ---
 
-<p class="eyebrow"><span class="paper">DeepSeek-AI 2025</span> · §3.2 · the first RL stage, and Fig. 7 (Supplementary B.6)</p>
+<p class="eyebrow"><span class="paper">DeepSeek-AI 2025</span> · §3.2 · the first RL stage</p>
 
 ## Training Details
 
 <div class="rows">
-<div class="cols" style="grid-template-columns: 1fr 1fr; align-items:start">
-<div>
-<div class="eq">$$Reward_{language} = \frac{Num(Words_{target})}{Num(Words)}$$</div>
+<div class="cols" style="grid-template-columns: 1.3fr 1fr; align-items:start">
+<div class="text">
+<table class="rules" style="font-size:17px">
+  <tr><td></td><td>what one step of the first RL stage does, starting from Dev-1 (the cold-start model)</td></tr>
+  <tr><td>1</td><td>take 32 reasoning questions and sample 16 answers to each from the current model, at temperature 1 and up to 32,768 tokens: 32 × 16 = 512 answers</td></tr>
+  <tr><td>2</td><td>score each answer: the rule reward for a correct, well-formatted answer, plus the language reward (right)</td></tr>
+  <tr><td>3</td><td>compare each answer with the other 15 for its question (the GRPO advantage) and update the model: learning rate 3e-6, clip $\epsilon = 10$</td></tr>
+  <tr><td>4</td><td>a KL penalty of weight 0.001 holds the model near a reference copy; every 400 steps the copy is replaced by the current model</td></tr>
+</table>
+<p class="plain" style="font-size:17px; margin:12px 0 0 0">To save time, answers are sampled 16 steps ahead: one rollout draws 8,192 answers, split at random into 16 mini-batches of 512, each used for one update.</p>
+</div>
+<div class="text">
+<div class="eq" style="margin:0">$$Reward_{language} = \frac{Num(Words_{target})}{Num(Words)}$$</div>
 <dl class="where" style="font-size:17px">
 <dt>$Num(Words)$</dt><dd>the number of words in the chain of thought</dd>
 <dt>$Num(Words_{target})$</dt><dd>those in the language of the question</dd>
 </dl>
-</div>
-<div class="text">
-<div class="task" style="font-size:15px; margin:0 0 10px 0"><span class="cue">English question; chain of thought:</span><br>First I 计算 the product, then subtract seventeen.<br><span class="cue">7 of 8 words English ▸ 7 / 8 = 0.875</span></div>
-<p class="plain" style="font-size:16px; margin:0">Added to the final reward. Otherwise the settings of R1-Zero, with a clip range $\epsilon = 10$ and a length cap of 32,768 tokens.</p>
+<div class="task" style="font-size:16px; margin:12px 0 0 0"><span class="cue">English question; chain of thought:</span><br>First I 计算 the product, then subtract seventeen.<br><span class="cue">7 of 8 words English ▸ 7 / 8 = 0.875</span></div>
+<p class="plain" style="font-size:17px; margin:12px 0 0 0">Added to the final reward, for reasoning and non-reasoning data, because R1-Zero's chains of thought mixed languages.</p>
 </div>
 </div>
-<div style="text-align:center"><img src="img/week-08-r1-fig7-lc.png" style="width:100%; height:auto; margin:0" alt="Fig. 7: three panels over 5,000 steps. Left, the language consistency reward: with the reward it stays near 0.98 to 0.99, without it falls to about 0.87. Middle, LiveCodeBench pass at 1: both rise from about 0.37 to about 0.49, the run without the reward slightly higher. Right, AIME accuracy: both rise from about 0.44 to about 0.6"><p class="figcap">Fig. 7, on R1-Distill-Qwen-7B: <span class="sw" style="background:#0000ff"></span>with and <span class="sw" style="background:#008000"></span>without the language reward. Language consistency stays near 0.99 with it and falls to about 0.87 without; LiveCodeBench ends slightly lower with it; AIME is similar</p></div>
 </div>
 
-<p class="footnote">DeepSeek-AI 2025 · §3.2.1 and Supp. B.6. Example ours. The y-axes of Fig. 7 do not start at 0. The ablation model uses the same cold-start data as R1 and also mixed languages during RL</p>
+<p class="footnote">DeepSeek-AI 2025 · §3.2.1. Table and example ours, settings as printed. <b>Reference copy</b>: the model the KL penalty measures drift from. The paper adds that the clip ratio matters: lower truncates the gradients of many tokens, higher makes training unstable</p>
 
 Note:
-The first RL stage, after the cold start, uses the same settings as R1-Zero: learning rate 3e-6, KL coefficient 0.001, 16 outputs per question, 32 questions per step, reference model refreshed every 400 steps. The paper prints a GRPO clip ratio epsilon of 10 for this stage, and adds that the clip ratio matters: too low truncates the gradients of many tokens, too high makes training unstable. (Ours: 10 is huge next to PPO's usual 0.2; the paper does not explain the convention.) The new part is the language consistency reward: the share of words in the chain of thought that are in the target language, added directly to the final reward, for reasoning and non-reasoning data. Our example: an English question, eight words in the chain of thought, one of them Chinese, so 0.875. The supplementary ablation, Figure 7, runs RL on a distilled 7B Qwen model that uses the same cold-start data. Left: without the reward, language consistency falls from about 0.97 to about 0.87 over 5,000 steps; with it, it stays near 0.99. Middle: LiveCodeBench is a little lower with the reward. Right: AIME is comparable. The paper calls this a slight degradation that buys readability and alignment with human preferences. (Ours: the y-axes do not start at zero, so the small gaps look larger than they are.)
+The first RL stage, after the cold start, uses the same settings as R1-Zero, and the table on the left spells out one step in words. It starts from Dev-1, the cold-start model. Each step takes 32 reasoning questions and samples 16 answers to each from the current model, at temperature 1 and at most 32,768 tokens, so a batch of 512 answers. Each answer gets the rule reward, correct answer and right format, plus the new language reward. Each answer is compared with the other 15 for its question, which is the GRPO advantage, and the model is updated with learning rate 3e-6. The KL penalty, coefficient 0.001, keeps the model near a reference model, and every 400 steps the reference is replaced with the latest policy. To speed things up, one rollout generates 8,192 outputs at once, randomly split into 16 mini-batches, each trained on for a single inner epoch. The paper prints a GRPO clip ratio epsilon of 10 for this stage, and adds that the clip ratio matters: too low truncates the gradients of many tokens, too high makes training unstable. (Ours: 10 is huge next to PPO's usual 0.2; the paper does not explain the convention.) The new part is the language consistency reward: the share of words in the chain of thought that are in the target language, added directly to the final reward, for reasoning and non-reasoning data. Our example: an English question, eight words in the chain of thought, one of them Chinese, so 0.875.
+
+---
+
+<p class="eyebrow"><span class="paper">DeepSeek-AI 2025</span> · Supplementary B.6 · Fig. 7</p>
+
+## Ablation Study of Language Consistency Reward
+
+<div class="rows">
+<table class="rules ens" style="font-size:17px">
+  <tr><td>run</td><td>what it is</td></tr>
+  <tr><td><span class="sw" style="background:#0000ff"></span>w/ LC Reward</td><td>RL on R1-Distill-Qwen-7B, with the language reward added to the final reward</td></tr>
+  <tr><td><span class="sw" style="background:#008000"></span>w/o LC Reward</td><td>the same RL without it, so the gap between the two runs is what the language reward costs or buys</td></tr>
+</table>
+<div style="text-align:center"><img src="img/week-08-r1-fig7-lc.png" style="width:80%; height:auto; margin:0" alt="Fig. 7: three panels over 5,000 steps. Left, the language consistency reward: with the reward it stays near 0.98 to 0.99, without it falls to about 0.87. Middle, LiveCodeBench pass at 1: both rise from about 0.37 to about 0.49, the run without the reward slightly higher. Right, AIME accuracy: both rise from about 0.44 to about 0.6"><p class="figcap">Fig. 7, over 5,000 RL steps. Left, language consistency: near 0.99 with the reward, falling to about 0.87 without. Middle, LiveCodeBench pass@1: both rise from about 0.37 to 0.49, slightly lower with the reward. Right, AIME accuracy: both rise from about 0.44 to 0.6</p></div>
+<p class="plain" style="font-size:17px; margin:0">The paper's reading: maths stays comparable and code drops slightly, a cost it accepts because the output is more readable and aligns with human preferences.</p>
+</div>
+
+<p class="footnote">DeepSeek-AI 2025 · Supp. B.6. The ablation model uses the same cold-start data as R1 and also mixed languages during RL. <b>LiveCodeBench</b>: recent coding problems; <b>AIME</b>: competition maths. Ours: the y-axes do not start at 0, so the gaps look larger than they are</p>
+
+Note:
+The supplementary ablation for the language reward, Section B.6. It runs RL on DeepSeek-R1-Distill-Qwen-7B, a distilled 7B Qwen model that uses the same cold-start data as R1 and also mixes languages during RL, once with the language consistency reward and once without. Left panel: without the reward, language consistency falls from about 0.97 to about 0.87 over 5,000 steps; with it, it stays near 0.99. Middle: LiveCodeBench pass at 1 rises in both runs and ends a little lower with the reward. Right: AIME accuracy is comparable. The paper calls this a slight degradation that buys readability and alignment with human preferences. (Ours: the y-axes do not start at zero, so the small gaps look larger than they are; and it is one run each, so the code gap may be within run-to-run noise.)
 
 ---
 
@@ -2612,24 +2657,24 @@ The first RL stage, after the cold start, uses the same settings as R1-Zero: lea
 
 <div class="rows">
 <div class="eq" style="font-size:20px">$$\begin{aligned} Reward &= Reward_{reasoning} + Reward_{general} + Reward_{language} \\ Reward_{reasoning} &= Reward_{rule} \\ Reward_{general} &= Reward_{reward\_model} + Reward_{format} \end{aligned}$$</div>
-<div class="cols" style="grid-template-columns: 1fr 1fr; align-items:start">
+<div class="cols" style="grid-template-columns: 1.2fr 0.8fr; align-items:start">
 <div class="text">
-<dl class="where" style="font-size:17px">
-<dt>$Reward_{rule}$</dt><dd>accuracy plus format, as for R1-Zero, on maths, code and logic</dd>
-<dt>$Reward_{reward\_model}$</dt><dd>the helpful or the safety score, by the query's set</dd>
-<dt>$Reward_{language}$</dt><dd>the share of target-language words (previous slide)</dd>
-</dl>
-<p class="plain" style="font-size:17px; margin:10px 0 8px 0">Temperature 0.7, down from 1, because higher gave incoherent text. 1,700 steps; general data and preference rewards only in the last 400, because longer use led to reward hacking (right).</p>
-<p class="plain" style="font-size:16px; margin:0; color:#555">Cost (Supp. Table 7): R1-Zero 101K H800 GPU hours, SFT data 5K, R1 41K; 147K in all, about 294K US dollars at 2 dollars per GPU hour.</p>
+<table class="rules ens" style="font-size:15px">
+  <tr><td>steps</td><td>prompts</td><td>reward for each answer</td></tr>
+  <tr><td>1 to 1,300</td><td>reasoning: maths, code, logic</td><td>$Reward_{rule}$: accuracy and format, checked by rules as for R1-Zero</td></tr>
+  <tr><td>1,301 to 1,700</td><td>reasoning, plus general: helpfulness and safety</td><td>reasoning as above; general: $Reward_{reward\_model}$, the helpful or the safety score by the prompt's set, plus $Reward_{format}$</td></tr>
+</table>
+<p class="plain" style="font-size:15px; margin:8px 0 0 0">Every answer also gets $Reward_{language}$, the share of target-language words (first stage). The stage starts from Dev-3 with the first stage's settings, except temperature 0.7, down from 1: higher gave incoherent text. General data and preference rewards come only in the last 400 steps, because longer use led to reward hacking (right).</p>
+<p class="plain" style="font-size:14px; margin:8px 0 0 0; color:#555">Cost (Supp. Table 7): R1-Zero 101K H800 GPU hours, SFT data 5K, R1 41K; 147K in all, about 294K US dollars at 2 dollars per GPU hour.</p>
 </div>
-<div style="text-align:center"><img src="img/week-08-r1-fig6-hacking.png" style="width:84%; height:auto; margin:0" alt="Fig. 6: over 700 steps the reward score (blue, left axis, 3 to 5) rises from about 3.5 to about 4.3, while Codeforces test pass at 1 (red, right axis, 0.275 to 0.36) moves between 0.32 and 0.35 and ends at about 0.29"><p class="figcap">Fig. 6: <span class="sw" style="background:#0000ff"></span>reward-model score (left axis) rises; <span class="sw" style="background:#ff0000"></span>Codeforces pass@1 (right axis) falls, most at the last point</p></div>
+<div style="text-align:center"><img src="img/week-08-r1-fig6-hacking.png" style="width:100%; height:auto; margin:0" alt="Fig. 6: over 700 steps the reward score (blue, left axis, 3 to 5) rises from about 3.5 to about 4.3, while Codeforces test pass at 1 (red, right axis, 0.275 to 0.36) moves between 0.32 and 0.35 and ends at about 0.29"><p class="figcap">Fig. 6: <span class="sw" style="background:#0000ff"></span>reward-model score (left axis) rises; <span class="sw" style="background:#ff0000"></span>Codeforces pass@1 (right axis) falls, most at the last point</p></div>
 </div>
 </div>
 
 <p class="footnote">DeepSeek-AI 2025 · §3.2.2, Supp. B.4 and B.5. <b>Reward hacking</b>: the policy exploits flaws in a reward model, scoring high without matching what people want. Ours: Fig. 6 has two y-axes, neither from 0, and 12 Codeforces points; the lowest is the last, about 0.29</p>
 
 Note:
-The second RL stage combines reward signals and prompt distributions. Reasoning data gets the rule-based reward of R1-Zero, for maths, code and logic; general data gets the reward model, helpful or safety, plus the format reward; and the language reward is added on top, since chains of thought still mix languages when RL prompts are multilingual. Most settings carry over from the first stage, with one key change: temperature 0.7 instead of 1, because higher temperatures here led to incoherent generation. The stage has 1,700 steps, and general instruction data and the preference rewards come in only in the final 400. The reason is Figure 6 from the supplementary: with the helpful reward model, the reward keeps rising while Codeforces pass@1 falls. The paper defines reward hacking as the model exploiting flaws or biases in the reward function, getting high scores without truly matching human intent. The cost table, Supplementary Table 7: 64 times 8 H800 GPUs, about 198 hours for R1-Zero and about 80 hours for R1, plus 5 thousand GPU hours to build the SFT data, 147 thousand GPU hours in total, 294 thousand dollars at an assumed rental price of 2 dollars per GPU hour. That is the RL and data cost only, not pre-training V3 Base. Caveats on Figure 6, ours: the figure has two y-axes, neither starting at zero, and only 12 Codeforces points, so the fall is clearest at the very last point.
+The second RL stage starts from Dev-3 and trains with a combination of reward signals and diverse prompt distributions; the table on the left is that sentence in words, step by step. For the first 1,300 of its 1,700 steps the prompts are reasoning only, scored by rules as in R1-Zero; in the last 400, general prompts for helpfulness and safety join them, scored by the reward models (ours: the split follows from the paper's "final 400 steps"). Reasoning data gets the rule-based reward of R1-Zero, for maths, code and logic; general data gets the reward model, helpful or safety, plus the format reward; and the language reward is added on top, since chains of thought still mix languages when RL prompts are multilingual. Most settings carry over from the first stage, with one key change: temperature 0.7 instead of 1, because higher temperatures here led to incoherent generation. The stage has 1,700 steps, and general instruction data and the preference rewards come in only in the final 400. The reason is Figure 6 from the supplementary: with the helpful reward model, the reward keeps rising while Codeforces pass@1 falls. The paper defines reward hacking as the model exploiting flaws or biases in the reward function, getting high scores without truly matching human intent. The cost table, Supplementary Table 7: 64 times 8 H800 GPUs, about 198 hours for R1-Zero and about 80 hours for R1, plus 5 thousand GPU hours to build the SFT data, 147 thousand GPU hours in total, 294 thousand dollars at an assumed rental price of 2 dollars per GPU hour. That is the RL and data cost only, not pre-training V3 Base. Caveats on Figure 6, ours: the figure has two y-axes, neither starting at zero, and only 12 Codeforces points, so the fall is clearest at the very last point.
 
 ---
 
@@ -2900,7 +2945,7 @@ The authors share failures from early development, with the caveat that this doe
 ---
 
 
-<!-- .slide: class="cover divider" -->
+<!-- .slide: class="cover divider" data-visibility="hidden" -->
 
 <p class="kicker">Reading 7 of 7</p>
 <h1>Plaat et al. 2024</h1>
@@ -2913,6 +2958,8 @@ Reading 7 of 7. Plaat and colleagues at Leiden University, first posted in July 
 
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Plaat et al. 2024</span> · p. 1 · title and abstract</p>
 
@@ -2933,6 +2980,8 @@ Note:
 Read the abstract in three beats. First, language models with billions of parameters can learn from examples placed in the prompt, called in-context learning, but traditional models do not do well on basic reasoning benchmarks. Second, a new in-context approach, chain of thought, has shown strong multi-step reasoning on these benchmarks. Third, the survey reviews the field, starting from the question of whether models can solve grade school maths word problems, and it proposes a taxonomy that identifies different ways to generate, evaluate and control multi-step reasoning, plus open problems and a research agenda. Point at the three verbs in the abstract: generate, evaluate, control. The next slide is exactly that taxonomy. One thing to know: the survey says it focuses on prompt-based, in-context methods built on chain of thought, and that it picked papers from roughly the two years before writing.
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Plaat et al. 2024</span> · §3 · Fig. 1</p>
 
@@ -2956,6 +3005,8 @@ This is the survey's Figure 1, and the one picture to keep from this reading. Ev
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Plaat et al. 2024</span> · §3 · Table 2</p>
 
 ## Where do this week's readings sit in the taxonomy?
@@ -2977,6 +3028,8 @@ Note:
 Table 2 is the taxonomy as a table: one row per method, with the domain it works on and one column each for generation, evaluation and control. The full table has 31 rows; we show the four that are this week's readings, with the cells exactly as printed. Chain of thought and zero-shot chain of thought look the same here: hand-written prompt, no evaluation, one prompt followed greedily. The survey says why in a footnote: chain of thought is about prompt generation, not about evaluating or controlling the steps. Self-consistency adds a majority vote as evaluation and an ensemble as control. ReAct is the odd one: external knowledge for generation and, in the control column, reinforcement learning. Two things that the survey does not contain: Chen's universal self-consistency is not a row, and DeepSeek-R1 appears only in the survey's prose, never as a row. (Ours, three cautions.) The survey says its Result column mixes absolute scores, marked with an equals sign, with gains over a baseline, marked with a plus, so do not read it as a leaderboard. The ZS-CoT row prints GSM8K 70 percent and MultiArith 89 percent, which are the numbers Kojima reports for PaLM 540B with a self-consistency vote, not for plain zero-shot chain of thought. And ReAct's printed ALFWorld 34 and WebShop 10 carry the survey's equals sign, meaning absolute score, but the ReAct abstract reports them as absolute gains in success rate over baselines; as we saw in the ReAct reading.
 
 --
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Plaat et al. 2024</span> · §2.4 · Table 1 · optional</p>
 
@@ -3040,11 +3093,10 @@ One table to close, ours, with each paper's own headline number. Read it down th
   <li>Yao: when should a model stop thinking and look something up?</li>
   <li>Chen: when is "the most consistent answer" the wrong thing to pick?</li>
   <li>R1: if the base model already samples a right chain when asked many times, what did reinforcement learning add?</li>
-  <li>Plaat: the map has generate, evaluate and control. What would a fourth stage, training the model, add?</li>
 </ol>
 
 </div>
 
 Note:
-One question per reading, for discussion rather than for answers. Wei's variable-compute ablation prompts for dots equal in number to the characters in the needed equation, and performs about the same as the baseline; the paper concludes that extra compute alone is not the reason chains help. Ask what evidence would show the chain's content, not just its presence, matters. Self-consistency assumes wrong chains scatter; ask what happens when they agree. Kojima reports that chain of thought is not effective on smaller models; the scale curves run from 0.3B to 175B for Original GPT-3. ReAct lets the model decide inside the prompt when to search. Chen's selection asks the model which answer is most consistent, which is not always the right answer. (Ours) In Chen, USC on PaLM 2-L is within 0.2 of the vote on GSM8K. And R1: reinforcement learning may sharpen what the base model could already sample rather than teach something new; the paper does not measure that. Last, the survey's three stages all happen at inference time; R1 suggests a fourth, changing the weights.
+One question per reading, for discussion rather than for answers. Wei's variable-compute ablation prompts for dots equal in number to the characters in the needed equation, and performs about the same as the baseline; the paper concludes that extra compute alone is not the reason chains help. Ask what evidence would show the chain's content, not just its presence, matters. Self-consistency assumes wrong chains scatter; ask what happens when they agree. Kojima reports that chain of thought is not effective on smaller models; the scale curves run from 0.3B to 175B for Original GPT-3. ReAct lets the model decide inside the prompt when to search. Chen's selection asks the model which answer is most consistent, which is not always the right answer. (Ours) In Chen, USC on PaLM 2-L is within 0.2 of the vote on GSM8K. And R1: reinforcement learning may sharpen what the base model could already sample rather than teach something new; the paper does not measure that.
 
