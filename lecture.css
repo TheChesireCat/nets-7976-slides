@@ -331,3 +331,74 @@
 .reveal .frame table.rules.tight tr:first-child td { font-size: 12px; letter-spacing: 0.03em; }
 /* A figure wrapped in a link (click to open full size) keeps the figure's sizing. */
 .reveal .frame .fig > a { display: flex; align-items: center; justify-content: center; height: 100%; max-width: 100%; }
+
+/* Week 8 decoding pictures. A probability is a blue bar filling a track of width 1.
+   .lat: a decoding run as columns of candidates (.cand: word left, bar right, anchored at the right edge), most likely
+   on top; .cand.pick = taken, .cand.cut = dropped by beam search. */
+.reveal .frame .lat { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 14px; align-items: start; }
+.reveal .frame .lat .col { display: flex; flex-direction: column; gap: 2px; }
+.reveal .frame .lat .h { font-size: 13px; color: #777; text-align: left; margin-bottom: 1px; }
+.reveal .frame .cand { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 16px; line-height: 1.15; padding: 2px 5px; border: 2px solid transparent; text-align: left; white-space: nowrap; }
+.reveal .frame .cand.pick { border-color: #000; }
+.reveal .frame .cand.cut { opacity: 0.38; }
+.reveal .frame .trk { flex: 0 0 64px; height: 10px; background: #e8eef7; display: flex; justify-content: flex-end; }
+.reveal .frame .trk > span { display: block; height: 100%; background: #257de0; }
+.reveal .frame .lat .then { font-size: 15px; color: #555; border: 1px dashed #c8c8c8; padding: 3px 6px; text-align: left; white-space: normal; }
+/* Week 8 vote slides: small boxed grids in the style of Dive into Deep Learning's greedy-search figures
+   (numbers in cells, the arg max shaded). .dpaths: one sampled path per row, answer in its own box; .dtoks: a path's
+   tokens with their probabilities; .dtally: one column per answer. */
+.reveal .frame table.dgrid { border-collapse: collapse; font-family: Helvetica, Arial, sans-serif; font-size: 17px; margin: 0; width: auto; }
+.reveal .frame table.dgrid td { border: 1.5px solid #333; padding: 4px 12px; text-align: center; line-height: 1.3; }
+.reveal .frame table.dgrid th { border: 0; font-weight: 400; color: #444; font-size: 15px; padding: 4px 12px; text-align: center; white-space: nowrap; }
+.reveal .frame table.dgrid tr > th:first-child { text-align: left; padding-left: 0; }
+.reveal .frame table.dgrid td.hi { background: #bcd8f7; }
+.reveal .frame table.dgrid td.gap { border: 0; padding: 4px 4px; }
+.reveal .frame table.dpaths { width: 100%; }
+.reveal .frame table.dpaths td.txt { text-align: left; }
+.reveal .frame table.dpaths td.ans { font-weight: 700; white-space: nowrap; text-align: left; }
+.reveal .frame table.dgrid .cue { color: #9a9a9a; font-weight: 400; }
+.reveal .frame table.dtoks tr:first-child td { border: 0; color: #555; font-size: 14px; padding-bottom: 2px; }
+.reveal .frame table.dtoks td { min-width: 46px; padding: 4px 8px; }
+.reveal .frame table.dtally td { min-width: 60px; font-size: 19px; padding: 6px 14px; }
+.reveal .frame table.dtally th { font-size: 17px; }
+
+/* Week 8, Table 7 (ensembles): each row shows how its votes are made. .pb = a small box (a prompt or a decoding step);
+   .pb.hi = shaded, the part that changes from one vote to the next. */
+.reveal .frame table.rules.ens td small { display: block; font-size: 13px; color: #666; line-height: 1.2; }
+.reveal .frame table.rules.ens td.flow { font-size: 15px; color: #333; white-space: nowrap; }
+.reveal .frame .pb { display: inline-block; border: 1.5px solid #333; padding: 0 5px; margin-right: 3px; font-size: 14px; line-height: 1.45; background: #fff; }
+.reveal .frame .pb.hi { background: #bcd8f7; }
+.reveal .frame table.rules.ens tr:first-child td, .reveal .frame table.rules.ens td:first-child { white-space: nowrap; }
+.reveal .frame table.rules.ens td { padding-right: 18px; }
+/* A wrong number planted in an example (Wang et al.'s imperfect prompts): shaded, as the paper colours it red. */
+.reveal .frame .task .bad { background: #f9d3c0; padding: 0 2px; }
+
+/* Week 8 Kojima tables: swatches in a table row that match the bars in the chart beside it (the table is the legend) */
+.reveal .frame .sw { display: inline-block; width: 13px; height: 13px; margin-right: 7px; vertical-align: -1px; }
+.reveal .frame .sw.blue { background: #257de0; }
+.reveal .frame .sw.orange { background: #f47230; }
+.reveal .frame .sw.grey { background: #8a8a8a; }
+.reveal .frame .sw.vtick { width: 3px; background: #8a8a8a; margin: 0 9px 0 5px; }
+.reveal .frame .sw.hatch { width: 11px; height: 11px; }
+.reveal .frame .sw.hatch.blue { border: 1px solid #257de0; background: repeating-linear-gradient(135deg, #257de0 0 2px, #fff 2px 5px); }
+.reveal .frame .sw.hatch.orange { border: 1px solid #f47230; background: repeating-linear-gradient(135deg, #f47230 0 2px, #fff 2px 5px); }
+.reveal .frame table.rules td.cat { font-size: 12px; color: #777; letter-spacing: 0.03em; }
+.reveal .frame .sw.aqua { background: #00b894; }
+.reveal .frame .sw.outline.orange { width: 10px; height: 10px; background: #fff; border: 2px solid #f47230; }
+.reveal .frame .sw.dash { width: 3px; background: repeating-linear-gradient(180deg, #8a8a8a 0 4px, transparent 4px 7px); margin: 0 9px 0 5px; }
+.reveal .frame .task .cue { color: #9a9a9a; }
+.reveal .frame .figcap { font-size: 13px; color: #555; margin: 2px 0 0 0; text-align: center; line-height: 1.3; }
+.reveal .frame table.rules.dense td { padding-top: 2px; padding-bottom: 2px; }
+.reveal .frame table.rules td small.def { display: block; font-size: 12px; color: #777; white-space: normal; line-height: 1.2; }
+/* light tints: the average of 6 prompts (ReAct Table 3) or a weaker variant, against the full colour */
+.reveal .frame .sw.lorange { background:#f9b48f; }
+.reveal .frame .sw.laqua { background:#80dcca; }
+.reveal .frame .sw.lgrey { background:#c9c9c9; }
+/* inline labels in a task box, as in a prompt transcript ("Thought 1 ...") */
+.reveal .frame .text .task .k.in { display: inline; font-size: 12px; margin: 0 6px 0 0; }
+.reveal .frame .sw.lblue { background:#92bef0; }
+.reveal .frame .sw.outline.grey { width:10px; height:10px; background:#fff; border:2px solid #8a8a8a; }
+.reveal .frame .adv { display:inline-block; position:relative; width:110px; height:14px; vertical-align:middle; background: linear-gradient(#8a8a8a,#8a8a8a) no-repeat 55px 0 / 1px 14px; }
+.reveal .frame .adv i { position:absolute; top:2px; height:10px; }
+.reveal .frame .adv i.pos { left:56px; background:#257de0; }
+.reveal .frame .adv i.neg { right:55px; background:#f47230; }
