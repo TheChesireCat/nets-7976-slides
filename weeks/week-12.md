@@ -554,7 +554,7 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 ## The PLE Update
 
 <div class="rows">
-<p class="lead">The gate narrows $z$ to <code>ple_dim</code> numbers and the update widens back to <code>dim</code>:<br>$\texttt{out} = z + \mathrm{RMSNorm}\big(W_{\rm up}\,[\,(W_{\rm gate}\,z) \odot p_\ell\,]\big)$.</p>
+<p class="lead">The gate narrows $z$ to <code>ple_dim</code> numbers and the update widens back to <code>dim</code>:<br>$\texttt{out} = z + \mathrm{RMSNorm}\big(W_{\rm up}\,(W_{\rm gate}\,z \odot p_\ell)\big)$.</p>
 <div class="fig" style="flex:1; min-height:0"><img src="img/week-12-ple-update.png" alt="Our trace of the Fig. 6 code at toy sizes, one row per value: z, 8 cells; ple_gate(z), 3 cells; ple_l, 3 cells; their elementwise product, 3 cells; ple_up of it, 8 cells; ple_norm of that, 8 cells with the same pattern; z plus the update, 8 cells" style="max-height:312px"></div>
 <p class="plain">$z$: the hidden state after the feed-forward update. <code>out</code>: the block's output. $W_{\rm gate}$: <code>ple_gate</code>, <code>dim</code> ▸ <code>ple_dim</code>. $p_\ell$: <code>ple_l</code>. $\odot$: the elementwise product, the code's <code>*</code>. $W_{\rm up}$: <code>ple_up</code>, <code>ple_dim</code> ▸ <code>dim</code>. RMSNorm: <code>ple_norm</code>.</p>
 </div>
