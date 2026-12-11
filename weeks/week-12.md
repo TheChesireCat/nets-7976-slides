@@ -1,0 +1,1543 @@
+<!-- .slide: id="week-12" class="cover week" -->
+
+<h1>Final Week</h1>
+<p class="subtitle">Misc. Layers and Ideas</p>
+
+Note:
+Four changes to the Transformer, each read in its source's own order: nested FFN widths (MatFormer), per-layer embeddings, attention residuals and gated attention.
+
+
+---
+
+<p class="eyebrow"><span class="paper">Final week</span> · overview</p>
+
+## Four Layer Ideas
+
+<div class="rows">
+
+<table class="rules">
+  <tr><td>idea</td><td>what it changes</td><td>source</td></tr>
+  <tr><td>MatFormer</td><td>nested FFN widths: one training run, many model sizes</td><td>Devvrit et al. 2024</td></tr>
+  <tr><td>Per-layer embeddings</td><td>a small embedding for every layer, looked up by token id</td><td>Gemma 3n and Gemma 4, via Raschka's gallery and code</td></tr>
+  <tr><td>Attention residuals</td><td>each layer attends over earlier layers' outputs instead of adding them all with weight 1</td><td>Kimi Team 2026</td></tr>
+  <tr><td>Gated attention</td><td>a sigmoid gate on each head's attention output</td><td>Qiu et al. 2025</td></tr>
+</table>
+
+</div>
+
+<p class="footnote">arXiv IDs: MatFormer 2310.07707, Attention Residuals 2603.15031, Gated Attention 2505.06708. Per-layer embeddings have no paper. Gemma 3n uses both MatFormer and per-layer embeddings (Google Developers Blog, "Introducing Gemma 3n")</p>
+
+
+---
+
+
+<!-- .slide: class="cover divider" -->
+
+<p class="kicker">Reading 1 of 4</p>
+<h1>Devvrit et al. 2024</h1>
+<p class="subtitle">MatFormer: Nested Transformer for Elastic Inference</p>
+<p class="question">Train one Transformer, then take smaller models out of it.</p>
+<ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="now">MatFormer 2024<span>nested FFN</span></li><li>Gemma 3n and 4<span>per-layer embeddings</span></li><li>Kimi 2026<span>attention residuals</span></li><li>Qiu 2025<span>gated attention</span></li></ol>
+
+---
+
+<p class="eyebrow"><span class="paper">Devvrit et al. 2024</span> · §1 · Fig. 1</p>
+
+## Introduction
+
+<div class="rows">
+<p class="lead">Model families ship a few sizes, each trained on its own: Llama-2 has 7B, 13B, 34B and 70B. A budget between two sizes gets the smaller one.</p>
+<p class="lead" style="margin-bottom:4px">MatFormer trains one model with nested FFNs and reads smaller models out of it, from a watch to the cloud.</p>
+<div class="fig"><img src="img/week-12-matformer-fig1.png" alt="MatFormer Figure 1: on the left one MatFormer block, whose FFN hidden layer is nested like Russian dolls in red, orange, blue and yellow; top right, training samples one of the S, M, L or XL models per step; bottom right, at inference the four trained models and Mix'n'Match models built from them sit beside a watch, a phone, a laptop and a cloud"></div>
+</div>
+
+<p class="footnote">Devvrit et al. 2024, "MatFormer: Nested Transformer for Elastic Inference", NeurIPS 2024, arXiv:2310.07707 · §1, Fig. 1. FFN: the feed-forward block after attention in each layer. Mat: Matryoshka, the nested Russian dolls</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Devvrit et al. 2024</span> · §2 · Table 1</p>
+
+## Related Work
+
+<div class="rows">
+
+<table class="rules tight" style="font-size:19px">
+  <tr><td></td><td>models optimised</td><td>models obtained</td><td>nested?</td><td>model selection</td><td>post-training?</td><td>architecture</td><td>decoder?</td></tr>
+  <tr><td><b>MatFormer</b></td><td>$O(1)$</td><td>$\exp(l)$</td><td>✓</td><td>Mix'n'Match</td><td>×</td><td>Transformer</td><td>✓</td></tr>
+  <tr><td>OFA</td><td>$\exp(l)$</td><td>$\exp(l)$</td><td>×</td><td>NAS</td><td>×</td><td>CNN</td><td>×</td></tr>
+  <tr><td>Slimmable Networks</td><td>$O(1)$</td><td>$O(1)$</td><td>✓</td><td>-</td><td>×</td><td>CNN</td><td>×</td></tr>
+  <tr><td>HAT</td><td>$\exp(l)$</td><td>$\exp(l)$</td><td>×</td><td>NAS</td><td>✓</td><td>CNN</td><td>enc-dec</td></tr>
+  <tr><td>Sorted Network</td><td>$\exp(l)$</td><td>$\exp(l)$</td><td>✓</td><td>-</td><td>×</td><td>Both</td><td>×</td></tr>
+  <tr><td>DynaBERT</td><td>$O(1)$</td><td>$O(1)$</td><td>✓</td><td>-</td><td>×</td><td>Transformer</td><td>×</td></tr>
+</table>
+
+<div class="points">
+<div class="text">
+
+- **Slimmable**, **DynaBERT**: a few preset widths, trained jointly; you get only those.
+- **OFA** (Once-for-All): distils a teacher into random submodels, then searches with NAS.
+
+</div>
+<div class="text">
+
+- **Matryoshka representations**: the first $k$ dimensions of one embedding work as a smaller one (output space).
+- MatFormer nests the weights instead: the first $k$ FFN neurons form a smaller FFN.
+
+</div>
+</div>
+</div>
+
+<p class="footnote">Devvrit et al. 2024 · §2, Table 1, as printed (our note: HAT searches Transformers, yet is listed as CNN). $l$: number of layers; $O(1)$: a constant; $\exp(l)$: exponential in $l$. NAS: neural architecture search. Post-training: extra training before a found submodel can be used</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Devvrit et al. 2024</span> · §3</p>
+
+## MatFormer
+
+<div class="cols">
+<div class="text">
+
+<p class="lead">The submodels share one set of weights; only the FFN's hidden width changes.</p>
+
+<ul>
+<li>Nested blocks $T_1 \subset T_2 \subset \dots \subset T_g$: each block's weights contain the one before.</li>
+<li>Stacking block $T_i$ in all $l$ layers gives model $\mathcal M_i$.</li>
+<li>Attention, embeddings and output layer are the same in every model.</li>
+<li>The paper nests the FFN: about 60% of size and compute in LLMs and ViTs.</li>
+</ul>
+
+</div>
+<div class="fig"><img src="img/week-12-matformer-stacks.png" alt="Our illustration: three Transformers of three layers each, small, medium and large; every layer has the same attention box, and its FFN uses the first 2, 4 or 8 of 8 hidden neurons; embedding and output layer are shared"></div>
+</div>
+
+<p class="footnote">Devvrit et al. 2024 · §3. $g$: the number of nested sizes (4 in the paper). Illustration ours: 3 layers, 8 hidden neurons. The paper notes attention heads could be nested the same way (tested in App. F.2)</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Devvrit et al. 2024</span> · §3.1 · Eq. 1</p>
+
+## MatFormer Structure
+
+<div class="cols">
+<div class="text">
+
+<p class="lead">Width $m_i$ keeps the first $m_i$ hidden neurons: the first $m_i$ rows of both weight matrices.</p>
+
+<div class="eq">$$T_i^{\text{FFN}}(x) = \sigma(x\cdot\mathbf{W}_1[0:m_i]^\top)\cdot\mathbf{W}_2[0:m_i]$$</div>
+
+<dl class="where">
+<dt>$x \in \mathbb{R}^{d_{\rm model}}$</dt><dd>one token's vector; $d_{\rm model}$ is the model width</dd>
+<dt>$\mathbf{W}_1, \mathbf{W}_2 \in \mathbb{R}^{d_{\rm ff} \times d_{\rm model}}$</dt><dd>the FFN's weights, $d_{\rm ff}$ hidden neurons; row $j$ belongs to neuron $j$</dd>
+<dt>$[0:m_i]$</dt><dd>the first $m_i$ rows, $m_i \le d_{\rm ff}$</dd>
+<dt>$\sigma$, $h$</dt><dd>the activation (GELU or squared ReLU); $h$ its output</dd>
+</dl>
+
+<p class="plain">Every width returns $d_{\rm model}$ numbers, so each fits the residual stream.</p>
+
+</div>
+<div class="fig"><img src="img/week-12-matformer-ffn.png" alt="Our toy FFN with 8 hidden neurons and d_model 4: W1 and W2 are 8 by 4, rows shaded dark for neurons 1 and 2, mid grey for 3 and 4, light for 5 to 8; nested brackets mark m = 2, 4 and 8; the input x and the output both have 4 numbers for any m"></div>
+</div>
+
+<p class="footnote">Devvrit et al. 2024 · §3.1, Eq. 1, bias omitted as in the paper. The paper's widths: $d_{\rm ff}/8$, $d_{\rm ff}/4$, $d_{\rm ff}/2$, $d_{\rm ff}$. Toy ours: $d_{\rm ff} = 8$, $d_{\rm model} = 4$, widths 2, 4, 8. GELU: a smooth ReLU</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Devvrit et al. 2024</span> · §3.2 · Eq. 2</p>
+
+## Training
+
+<div class="cols">
+<div class="text">
+
+<p class="lead">Each step samples one width and trains that submodel, in every layer, with the usual loss.</p>
+
+<div class="eq">$$\mathcal{L}_{\rm sampling}(x, y) = \mathcal{L}(\mathcal{M}_i(x), y)$$</div>
+
+<dl class="where">
+<dt>$x, y$</dt><dd>a minibatch of inputs and their targets</dd>
+<dt>$i$</dt><dd>the width drawn for this step, with probability $p_i$; uniform in most runs</dd>
+<dt>$\mathcal{M}_i$</dt><dd>the submodel with width $m_i$ in every layer</dd>
+<dt>$\mathcal{L}$</dt><dd>the loss between output and target</dd>
+</dl>
+
+<p class="plain">In the toy, neurons 1–2 are in every sampled model, so they get every update and must work alone. Neurons 5–8 train only when $m = 8$.</p>
+
+</div>
+<div class="fig"><img src="img/week-12-matformer-train.png" alt="Our three training steps: step 1 samples m = 4 and fills neurons 1 to 4; step 2 samples m = 2 and fills neurons 1 and 2; step 3 samples m = 8 and fills all eight; the update counts are 3, 3, 2, 2, 1, 1, 1, 1"></div>
+</div>
+
+<p class="footnote">Devvrit et al. 2024 · §3.2, Eq. 2. Steps ours. In the paper's runs the smallest model's weights see 4× the tokens of the largest model's extra weights (App. B.4)</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Devvrit et al. 2024</span> · §3.3</p>
+
+## Mix'n'Match
+
+<div class="rows">
+<p class="lead">After training, each layer may use a different width: $g$ widths and $l$ layers give $g^l$ models.</p>
+<div class="fig"><img src="img/week-12-matformer-mnm.png" alt="Our three-layer example: the trained models (2, 2, 2), (4, 4, 4) and (8, 8, 8) use 6, 12 and 24 neurons; the extracted model (2, 4, 8) uses 2, 4 and 8 neurons in layers 1, 2 and 3, 14 in all"></div>
+<div class="points">
+<div class="text">
+
+<ul>
+<li>Extracting is slicing: layer $k$ keeps the first $m_k$ rows of its two FFN matrices. No training.</li>
+<li>Training saw only uniform widths; $(2, 4, 8)$ was never trained.</li>
+</ul>
+
+</div>
+<div class="text">
+
+<ul>
+<li>$(2, 4, 8)$ has 14 neurons: a size between $(4, 4, 4)$ and $(8, 8, 8)$.</li>
+<li>The paper's 4 widths and 16 layers give $4^{16}$, about 4.3 billion, models (ours).</li>
+</ul>
+
+</div>
+</div>
+</div>
+
+<p class="footnote">Devvrit et al. 2024 · §3.3. Picture ours: 3 layers, 8 hidden neurons, widths 2, 4, 8. $m_k$: the width chosen for layer $k$, as in Eq. 1</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Devvrit et al. 2024</span> · §3.3 · App. D.1, Table 5</p>
+
+## Mix'n'Match
+
+<div class="rows">
+<p class="lead">One width in the early layers, the next width up in the last ones; the budget sets how many.</p>
+<div class="cols wide-fig" style="flex:1; min-height:0">
+<div class="text">
+
+- Rule: widths never shrink with depth and change as little as possible ("least slope").
+- Found by trial: increasing beat decreasing and up-down orders.
+- NAS, after scoring about 16k mixes, also picks near-uniform mixes, with higher loss.
+- The authors' reason: training only ever used one width in all layers.
+
+</div>
+<div class="fig"><img src="img/week-12-matformer-table5.png" alt="The paper's Table 5 drawn per layer for the 850M MatLM's 16 layers: at FFN budgets 226M, 245M, 278M and 377M, Mix'n'Match uses all M, then 12 M and 4 L, then 5 M and 11 L, then 4 L and 12 XL, with losses 2.931, 2.926, 2.900 and 2.865; NAS picks mixed orders such as S M M M M M M S M M M M M M M L, with losses 2.944, 2.932, 2.910 and 2.874"></div>
+</div>
+</div>
+
+<p class="footnote">Devvrit et al. 2024 · §3.3; App. D.1, D.2, Table 5: 850M MatLM, 16 layers. Budget: FFN parameters. Loss: validation log perplexity, lower is better. NAS: evolutionary search with a learned loss predictor; its 16k scored mixes took 256 TPU-v4 chips for 2 days. The early-then-last pattern is our reading of Table 5</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Devvrit et al. 2024</span> · §3.4</p>
+
+## Deployment
+
+<div class="rows">
+
+<table class="rules">
+  <tr><td>workload</td><td>what is fixed</td><td>what MatFormer gives</td></tr>
+  <tr><td><b>Static</b></td><td>compute known in advance; inputs of similar difficulty</td><td>one Mix'n'Match submodel, the most accurate for the budget</td></tr>
+  <tr><td><b>Dynamic</b></td><td>nothing: compute or input difficulty changes on the fly</td><td>a different submodel per token or query</td></tr>
+</table>
+
+<div class="points">
+<div class="text">
+
+- Static, the paper's hypothetical: a 40B Llama-2 would cost $4.8 \times 10^{23}$ FLOPs to train; a large enough MatFormer holds one for free.
+
+</div>
+<div class="text">
+
+- Dynamic needs submodels that agree. **Consistency**: the share of generated tokens that match the larger model's for the same prefix.
+
+</div>
+</div>
+</div>
+
+<p class="footnote">Devvrit et al. 2024 · §3.4. Training 34B and 70B cost $4.08 \times 10^{23}$ and $8.4 \times 10^{23}$ FLOPs. Consistency is also measured as the KL divergence between the two models' output distributions</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Devvrit et al. 2024</span> · §4</p>
+
+## Experiments
+
+<div class="rows">
+<p class="lead">Two tests of the same nested FFN: decoder language models and vision encoders.</p>
+
+<table class="rules">
+  <tr><td></td><td>model</td><td>what it tests</td></tr>
+  <tr><td><b>MatLM</b> §4.1</td><td>decoder-only language models, 78M to 850M parameters</td><td>nested sizes against separately trained ones; Mix'n'Match between them; scaling</td></tr>
+  <tr><td><b>MatViT</b> §4.2</td><td>Vision Transformer encoders, B/16 and L/16</td><td>classification at each size; queries against a database embedded by the largest</td></tr>
+</table>
+
+<p class="plain">Both train 4 widths, FFN ratios $d_{\rm ff}/d_{\rm model}$ of 0.5, 1, 2 and 4; MatLM names them S, M, L and XL.</p>
+</div>
+
+<p class="footnote">Devvrit et al. 2024 · §4; test descriptions ours. $d_{\rm ff}$: FFN hidden width; $d_{\rm model}$: model width. XL is the full model, called the universal model</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Devvrit et al. 2024</span> · §4.1 · Fig. 2 (a, b)</p>
+
+## MatLM: MatFormer Language Models
+
+<div class="cols">
+<div class="text">
+
+- 850M MatLM, 16 layers: S to XL span 582M to 850M parameters.
+- Baselines: four separate Transformers, one per size, 80B tokens each. MatLM: one run on $4 \times 80$B tokens, one sampled size per step.
+- (a) Loss below the baseline at S, M, L, equal at XL; (b) accuracy above at every size.
+- Small sizes gain most: S's neurons see all $4 \times 80$B tokens, XL's extra ones 80B.
+- DynaBERT averages all sizes each step: a quarter of the updates. OFA samples a width per layer: weak near S and XL.
+
+</div>
+<div class="fig" style="flex-direction:column; gap:10px"><img src="img/week-12-matformer-fig2a.png" alt="MatFormer Figure 2a: validation loss against non-embedding parameters, 1.9e8 to 4.5e8, for Baseline, DynaBERT, OFA, MatFormer and MatFormer Mix'n'Match; MatFormer and its Mix'n'Match stars lie lowest except at the largest size, where the baseline matches" style="max-height:236px"><img src="img/week-12-matformer-fig2b.png" alt="MatFormer Figure 2b: average one-shot accuracy against non-embedding parameters; MatFormer and Mix'n'Match are highest at every size, from about 42 to 45 percent" style="max-height:236px"></div>
+</div>
+
+<p class="footnote">Devvrit et al. 2024 · §4.1, Fig. 2 (a, b); App. B.3, B.4. Sizes are total parameters; the plots use non-embedding ones, 189M to 453M. Loss: validation log perplexity. (b) Mean 1-shot accuracy (one worked example in the prompt) over 25 English tasks: QA, cloze, Winograd, commonsense, SuperGLUE, NLI. Same compute and memory for all, by the authors' count; DynaBERT and OFA without distillation</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Devvrit et al. 2024</span> · §4.1.1 · Fig. 2 (c), Table 2</p>
+
+## Elastic Inference with MatLM
+
+<div class="rows">
+<p class="lead">Mix'n'Match fills the sizes between S and XL, and a MatLM submodel makes a better draft model.</p>
+<div class="points">
+<div class="text">
+
+- Mix'n'Match models (stars in Fig. 2a, b) lie on the curve through S, M, L and XL.
+- **Speculative decoding**: a small model drafts tokens; the large one checks them in one pass.
+
+</div>
+<div class="text">
+
+- Each mismatch forces a rollback. MatLM submodels agree with their XL up to 11.5% more than baselines with theirs (c).
+- With a shared attention cache as well, MatLM decodes up to 6% faster than baseline speculative decoding.
+
+</div>
+</div>
+<div class="fig" style="display:flex; gap:40px; justify-content:center; align-items:center">
+<table class="rules tight" style="font-size:20px; align-self:center">
+  <tr><td>speed-up over plain 850M decoding</td><td>LAMBADA</td><td>TriviaQA</td></tr>
+  <tr><td>baseline draft and verifier</td><td>1.10×</td><td>1.08×</td></tr>
+  <tr><td>MatLM: S drafts, XL verifies</td><td>1.14×</td><td>1.11×</td></tr>
+  <tr><td>+ shared attention cache</td><td>1.16×</td><td>1.14×</td></tr>
+</table>
+<img src="img/week-12-matformer-fig2c.png" alt="MatFormer Figure 2c: consistency with the XL model in percent against non-embedding parameters; MatFormer submodels at about 81, 85 and 89.5 percent, Mix'n'Match stars up to 94, baselines at about 75.5, 77 and 78.5" style="max-height:235px">
+</div>
+</div>
+
+<p class="footnote">Devvrit et al. 2024 · §4.1.1, Fig. 2 (c), Table 2; App. C.1. Consistency: % of tokens matching XL's for the same prefix. LAMBADA: predict a passage's last word; TriviaQA: trivia questions. Our check: Table 2's caption says a "393M" draft; the 850M model's S has 582M (189M non-embedding)</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Devvrit et al. 2024</span> · §4.1.2 · Fig. 3, Table 3</p>
+
+## MatLM Scales as well as Vanilla Transformer LMs
+
+<div class="rows">
+<p class="lead">Five sizes from 78M to 850M parameters: MatLM and the baselines follow one scaling trend.</p>
+<div class="fig" style="display:flex; gap:18px; justify-content:center"><img src="img/week-12-matformer-fig3a.png" alt="MatFormer Figure 3a: validation loss of the XL models against non-embedding parameters, MatFormer and Baseline almost on top of each other, from 3.8 down to 2.85" style="max-height:250px"><img src="img/week-12-matformer-fig3b.png" alt="MatFormer Figure 3b: validation loss of all granularities S to XL at all five sizes; MatFormer and Baseline points lie on one curve" style="max-height:250px"><img src="img/week-12-matformer-fig3c.png" alt="MatFormer Figure 3c: average one-shot accuracy against non-embedding parameters; MatFormer slightly above Baseline, from about 35 to 44 percent" style="max-height:250px"></div>
+<div class="points">
+<div class="text">
+
+- (a) XL loss tracks Baseline-XL; (b) all four widths of both lie on one curve.
+- (c) 1-shot accuracy: 0.3% higher on average; small submodels up to 1.4% at scale.
+
+</div>
+<div class="text">
+
+- Fit $\text{Loss}(N, D) = a(ND)^b + c$: the paper calls the two fits "extremely similar".
+- The fit ignores that one MatLM run yields many submodels (the authors' caveat).
+
+</div>
+</div>
+</div>
+
+<p class="footnote">Devvrit et al. 2024 · §4.1.2, Fig. 3, Table 3: fitted constants MatLM against baseline, $a$ 21.60 / 14.08, $b$ −0.13 / −0.10, $c$ 1.33 / 0.89. $N$: non-embedding parameters; $D$: training tokens, 10B to 80B per width, growing with model size</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Devvrit et al. 2024</span> · §4.2</p>
+
+## MatViT: MatFormer Vision Transformers
+
+<div class="rows">
+<p class="lead">Two ViT encoders, each trained with four nested FFN widths, tested on classification and retrieval.</p>
+
+<table class="rules">
+  <tr><td>model</td><td>training</td><td>sizes, smallest to largest</td></tr>
+  <tr><td><b>MatViT-B/16</b></td><td>ImageNet-1K, with the AugReg recipe</td><td>36M to 85M</td></tr>
+  <tr><td><b>MatViT-L/16</b></td><td>ImageNet-21K, then fine-tuned on ImageNet-1K</td><td>125M to 300M</td></tr>
+</table>
+
+<div class="points">
+<div class="text">
+
+- **Classification** (§4.2.1): top-1 accuracy on ImageNet-1K at each size.
+
+</div>
+<div class="text">
+
+- **Retrieval** (§4.2.2): the largest model embeds the database; a smaller one embeds each query.
+
+</div>
+</div>
+</div>
+
+<p class="footnote">Devvrit et al. 2024 · §4.2; sizes from App. Table 8. ViT: an image cut into 16 × 16-pixel patches, read by a Transformer encoder; B = Base, L = Large. AugReg: a data augmentation and regularisation recipe. Standard ViT hyperparameters (Scenic library)</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Devvrit et al. 2024</span> · §4.2.1 · Fig. 4</p>
+
+## Image Classification
+
+<div class="rows">
+<div class="points">
+<div class="text">
+
+- (a) B/16: about as accurate as the baselines, within 0.4 points (ours, read off the figure).
+- (b) L/16: up to 0.35% more accurate at the same size.
+
+</div>
+<div class="text">
+
+- Mix'n'Match models (stars) fill the sizes between the trained ones.
+- Nesting during pretraining matters: a standard ViT fine-tuned as MatViT gives weaker small models.
+
+</div>
+</div>
+<div class="fig" style="display:flex; gap:28px; justify-content:center"><img src="img/week-12-matformer-fig4a.png" alt="MatFormer Figure 4a: ImageNet-1K top-1 accuracy against total parameters for B/16, 35M to 85M; MatFormer, Mix'n'Match and baseline points close together, from about 76 to 80 percent" style="max-height:300px"><img src="img/week-12-matformer-fig4b.png" alt="MatFormer Figure 4b: top-1 accuracy for L/16, 125M to 300M; MatFormer above the baseline at 200M and 300M, about 85.4 against 85.1 and 85.6 against 85.3" style="max-height:300px"></div>
+</div>
+
+<p class="footnote">Devvrit et al. 2024 · §4.2.1, Fig. 4; App. G.1, Table 7 at 131M: plain ViT 84.42%, ViT then MatViT fine-tuning 82.1%, MatViT throughout 84.41%. The text's 0.8% gain at 50M reads as about 0.3 points in Fig. 4a (ours)</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Devvrit et al. 2024</span> · §4.2.2 · Fig. 5</p>
+
+## Adaptive Image Retrieval
+
+<div class="rows">
+<div class="points">
+<div class="text">
+
+- Embed the database once with XL; embed each query with the encoder the budget allows.
+- A separately trained small ViT embeds into another space: accuracy falls to nearly 0.
+
+</div>
+<div class="text">
+
+- A MatViT submodel roughly stays in XL's space: accuracy falls smoothly as it shrinks.
+- MatViT-L/16: a 175M Mix'n'Match encoder, about 40% smaller than XL, loses under 0.5%.
+
+</div>
+</div>
+<div class="fig" style="display:flex; gap:28px; justify-content:center"><img src="img/week-12-matformer-fig5a.png" alt="MatFormer Figure 5a: 1-nearest-neighbour accuracy against query encoder size for B/16; MatFormer and Mix'n'Match fall smoothly from about 77 to 72 percent, while the baseline line drops below the axis as soon as the query encoder is smaller than the database encoder" style="max-height:300px"><img src="img/week-12-matformer-fig5b.png" alt="MatFormer Figure 5b: the same for L/16; MatFormer from about 83.7 to 82.1 percent, the baseline falls straight down below 300M" style="max-height:300px"></div>
+</div>
+
+<p class="footnote">Devvrit et al. 2024 · §4.2.2, Fig. 5. Accuracy: 1-nearest-neighbour on ImageNet-1K; the query counts as right if the closest database image has its class. Embedding: the [CLS] token's vector</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Devvrit et al. 2024</span> · §5</p>
+
+## Conclusion
+
+<div class="rows">
+<div class="points">
+<div class="text">
+
+<p class="plain"><b>The authors</b></p>
+
+- One MatFormer run yields hundreds of accurate submodels, at no extra cost.
+- MatLM matches separate models in perplexity and 1-shot accuracy; its scaling, they argue, extends to "extremely large" models.
+- Its submodels agree with XL: faster speculative decoding, elastic retrieval.
+- Next: route between sizes on the fly, and the hardware to do it.
+
+</div>
+<div class="text">
+
+<p class="plain"><b>Our review</b></p>
+
+- One run costs as much as training all four sizes apart (App. B.4, E.1).
+- Missing: one or two sizes trained on that whole budget, the choice of a team that needs only those.
+- Missing: measured latency and memory of Mix'n'Match models; only S drafting for XL is timed.
+- Tested up to 850M (language) and 300M (vision).
+
+</div>
+</div>
+<p class="lead" style="margin-top:14px">How many sizes must you deploy before one joint run beats training each size on its own?</p>
+</div>
+
+<p class="footnote">Devvrit et al. 2024 · §5; App. B.4, C, E.1. Review and question ours. In training FLOPs, one run equals the four sizes trained apart, about $2.58\times$ the FLOPs per token of the largest model alone</p>
+
+
+---
+
+
+<!-- .slide: class="cover divider" -->
+
+<p class="kicker">Reading 2 of 4</p>
+<h1>Per-layer embeddings</h1>
+<p class="subtitle">Gemma 3n and Gemma 4 E2B and E4B, read through Raschka's LLM Architecture Gallery and code</p>
+<p class="question">Give every layer its own small token embedding.</p>
+<ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="done">MatFormer 2024<span>nested FFN</span></li><li class="now">Gemma 3n and 4<span>per-layer embeddings</span></li><li>Kimi 2026<span>attention residuals</span></li><li>Qiu 2025<span>gated attention</span></li></ol>
+
+---
+
+<p class="eyebrow"><span class="paper">Raschka 2026</span> · Per-Layer Embeddings · Gemma 4 report, Table 1</p>
+
+## Per-Layer Embeddings (PLE)
+
+<div class="rows">
+<p class="lead">Gemma 4 E2B and E4B give every layer its own small embedding of each token. The "E" means effective: the count that leaves out the embeddings.</p>
+<div class="fig"><img src="img/week-12-ple-params.png" alt="Our bar chart of Gemma 4 parameters from the technical report's Table 1, with the model card's listed totals. E2B: encoders 0.46B, attention and FFN 1.87B, token table 0.40B, PLE table 2.34B; a bracket over the first two reads effective, listed 2.3B; the whole bar is listed 5.1B. E4B: encoders 0.46B, attention and FFN 3.94B, token table 0.67B, PLE table 2.82B; effective listed 4.5B, total 8B" style="max-height:290px"></div>
+<div class="points">
+<div class="text">
+
+- KV sharing, a separate Gemma 4 change, shrinks the cache of past keys and values. PLE targets parameter efficiency.
+- The PLE table holds 2.34B of E2B's 5.1B parameters.
+
+</div>
+<div class="text">
+
+- From the code: 262,144 tokens × 35 layers × 256 numbers = 2.35B (ours; the report: 2,340M).
+- "Effective" also leaves out the 0.40B normal token table (our reading of Table 1).
+
+</div>
+</div>
+</div>
+
+<p class="footnote">Raschka 2026, "Per-Layer Embeddings (PLE)", LLM Architecture Gallery; Gemma Team 2026, Gemma 4 technical report, arXiv:2607.02770, §2, Table 1, in billions. Listed: the Gemma 4 model card. The 76M drafter is not drawn, so E4B's bars sum to 4.4B. FFN: feed-forward network. The token table is also the output layer (Raschka's code)</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Raschka 2026</span> · How the PLE path works · Figs. 7 and 6</p>
+
+## How the PLE path works
+
+<div class="rows">
+<p class="lead">PLE adds a path beside the blocks: vectors built per token (left), used in every block (right).</p>
+<div class="fig" style="display:flex; gap:40px; justify-content:center; flex:1; min-height:0"><img src="img/week-12-ple-fig7.png" alt="Raschka's Figure 7: the Gemma 4 block repeated 35 times; in orange, the tokenized text goes to a per-layer embedding lookup, the token embedding goes through a Linear layer, the two are added, then reshaped so that layer l selects its slice, which feeds the PLE input of the PLE path box" style="max-height:400px"><img src="img/week-12-ple-fig6.png" alt="Raschka's Figure 6: the Gemma 4 block with pre- and post-RMSNorm around sliding-window grouped-query attention and the feed-forward layer, each with its residual add; after the second add the hidden state z leaves for the orange PLE path box, where gate(z) is multiplied by the PLE vector, passed through a Linear layer and an RMSNorm, and added back as a third residual update at the top" style="max-height:400px"></div>
+</div>
+
+<p class="footnote">Raschka 2026, Figs. 7 and 6, diagrams only; the simplified code beside each is not shown. GQA: grouped-query attention. 4:1 (local:global): four sliding-window attention layers per full one</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Raschka 2026</span> · How the PLE path works · Fig. 7, step by step</p>
+
+## How the PLE path works
+
+<div class="rows">
+<p class="lead">Each token gets two $35 \times 256$ grids, one looked up and one projected, averaged into $P$.</p>
+<div class="eq">$$A = \sqrt{256}\;E_{\rm PLE}[t], \qquad B = \mathrm{RMSNorm}\big(W_{\rm proj}\,x/\sqrt{1536}\big), \qquad P = (A + B)/\sqrt{2}$$</div>
+<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-ple-build.png" alt="Our illustration for one token in Gemma 4 E2B: on the left the token id selects row t of the PLE table, 8,960 numbers, scaled by the square root of 256 and cut into 35 rows of 256, the grid A; in the middle the 1536-number embedding x is multiplied by W_proj and divided by the square root of 1536, giving 8,960 numbers cut into 35 rows, each RMS-normalised, the grid B; A plus B times one over root 2 gives the grid P, whose row l goes to layer l"></div>
+<p class="plain">$W_{\rm proj}$: learned, $8{,}960 \times 1536$. RMSNorm: each row to unit root-mean-square, times a learned scale. For 4 tokens, $P$ is $[1, 4, 35, 256]$ and block $\ell$ takes $P_\ell$ = <code>P[:, :, ℓ, :]</code>, shape $[1, 4, 256]$.</p>
+</div>
+
+<p class="footnote">Raschka's Gemma 4 notebook, <code>get_per_layer_inputs</code> and <code>project_per_layer_inputs</code>; picture ours. The code beside Fig. 7 leaves out the scales and the norm, and calls $B$ "context-aware"; for text it sees no other token. Ours: $1/\sqrt 2$ keeps $P$ at the scale of $A$ and $B$, and $P$ depends only on the token, so it can be computed ahead. Shapes: batch, tokens, layers, numbers. E2B has 35 layers</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Raschka 2026</span> · How the PLE path works · Fig. 6, beside the FFN</p>
+
+## How the PLE path works
+
+<div class="cols">
+<div class="fig"><img src="img/week-12-ple-ffn-vs-ple.png" alt="Our side-by-side drawing. Left, Gemma's gated FFN: h of 1536 numbers goes through W_gate and GELU on one branch and W_in on the other; the two meet in an elementwise product of width 6144, then W_out, then are added to h. Right, the PLE update in layer l: the same gate branch, but the second branch is P_l, looked up, drawn dark; they meet at width 256, then W_out and an RMSNorm, then are added to h" style="max-height:480px"></div>
+<div class="text">
+
+<p class="lead">After attention and the FFN, the hidden state gates $P_\ell$.</p>
+
+<div class="eq">$$\begin{aligned} \mathrm{FFN}(h) &= W_{\rm out}\big[\mathrm{GELU}(W_{\rm gate}h) \odot W_{\rm in}h\big] \\ \Delta_\ell(h) &= \mathrm{RMSNorm}\big(W^{(\ell)}_{\rm out}\big[\mathrm{GELU}(W^{(\ell)}_{\rm gate}h) \odot P_\ell\big]\big) \end{aligned}$$</div>
+
+<dl class="where">
+<dt>$h$</dt><dd>the hidden state, 1536 numbers per token in E2B ($[1, 4, 1536]$ for 4 tokens); $h \leftarrow h + \Delta_\ell(h)$</dd>
+<dt>$W$</dt><dd>learned: to 6144 and back (FFN), to 256 and back (PLE)</dd>
+<dt>$P_\ell$</dt><dd>layer $\ell$'s 256 looked-up numbers per token ($[1, 4, 256]$)</dd>
+</dl>
+
+<p class="plain">In words: the FFN's shape at width 256, with the computed branch $W_{\rm in}h$ swapped for the looked-up $P_\ell$ (our reading).</p>
+
+</div>
+</div>
+
+<p class="footnote">Raschka's Gemma 4 notebook, <code>Gemma4FeedForward</code> and <code>Gemma4DenseBlock.forward</code>; picture ours. Code names: gate_proj, up_proj, down_proj; per_layer_input_gate, per_layer_projection. The FFN is 12,288 wide in E2B's last 20 layers. GELU: a smooth ReLU; $\odot$: the elementwise product. PLE adds $2 \times 1536 \times 256 = 0.79$M weights per layer (ours)</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Raschka 2026</span> · How the PLE path works · where context enters (ours)</p>
+
+## How the PLE path works
+
+<div class="rows">
+<p class="lead">The same token id gives the same $P_\ell$; only the gate, computed from $h$, can tell two uses apart.</p>
+<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-ple-context.png" alt="Our drawing for the token bank in river bank and in central bank: the two P_l vectors are identical; the gate vectors GELU of W_gate h differ; so their elementwise products differ, and after W_out and RMSNorm so do the updates Delta_l"></div>
+<p class="plain">Say " bank" is one token, the same id in both phrases (our assumption). By layer $\ell$, attention has mixed "river" or "central" into $h$, so the gate and $\Delta_\ell$ differ; $P_\ell$ cannot.</p>
+</div>
+
+<p class="footnote">Picture ours: 8 of the 256 numbers, shades made up; darker is larger. $h$: the hidden state after layer $\ell$'s attention and FFN. For text, $P$ depends only on the token id (Raschka's notebook). GELU: a smooth ReLU; $\odot$: the elementwise product</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Raschka 2026</span> · Why use PLE? · Gemma 3n overview</p>
+
+## Why use PLE?
+
+<div class="rows">
+<p class="lead">Each token reads 8,960 of the table's 2.35B numbers, so the table can stay out of model memory.</p>
+<div class="cols wide-fig" style="flex:1; min-height:0">
+<div class="text">
+
+- A lookup is a one-hot vector times the table: one row read, no multiply-adds.
+- Per token, PLE adds about 41M multiply-adds; attention and FFN weights do about 1.85B (ours, E2B).
+- Google (Gemma 3n docs): PLE data "can be generated separately, outside the operating memory of the model, cached to fast storage".
+- Gemma 3n E2B loads over 5B parameters as usual, 1.91B with PLE caching and parameter skipping.
+
+</div>
+<div class="fig"><img src="img/week-12-ple-lookup.png" alt="Our illustration of the E2B PLE table, not to scale: 262,144 rows, one per token id, by 8,960 columns, 35 layers times 256; a single dark row t is copied out and cut into 35 slices of 256 numbers, layer 1 to layer 35; stored 2.35B numbers, read per token 8,960 numbers"></div>
+</div>
+</div>
+
+<p class="footnote">Gemma 3n model overview, "PLE caching" and "Conditional parameter loading"; Raschka, "Embedding layers vs. linear layers" notebook. Parameter skipping: leaving the vision and audio weights unloaded. Multiply-adds: one per weight used; attention over past tokens is extra</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Raschka 2026</span> · Why use PLE?</p>
+
+## Why use PLE?
+
+<div class="rows">
+<div class="points">
+<div class="text">
+
+<p class="plain"><b>Raschka</b></p>
+
+- "We have to take Google's word here that this is an effective and worthwhile design choice."
+- He says a comparison of E2B with a regular 2.3B and a regular 5.1B model "would be interesting".
+- PLE could attach to large models, but they may not need it; mixture of experts is another way to add capacity.
+
+</div>
+<div class="text">
+
+<p class="plain"><b>Our review</b></p>
+
+- The Gemma 4 report lists the parameter counts but shows no ablation of PLE.
+- Google reports the memory saved and asserts better quality, with no numbers for it.
+
+</div>
+</div>
+<p class="lead" style="margin-top:14px">Two points stay untested: whether PLE beats spending the same memory on ordinary weights, and whether its gain needs one vector per layer.</p>
+</div>
+
+<p class="footnote">Raschka 2026, "Why use PLE?"; Gemma 4 technical report, §2. Review ours. Mixture of experts: many FFNs per layer, a router picks a few per token</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Raschka 2026</span> · Why use PLE? · a test we propose (ours)</p>
+
+## Why use PLE?
+
+<div class="rows">
+<p class="lead">The open test: three arms on the same backbone and data, reporting parameters, compute and validation loss.</p>
+<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-ple-arms.png" alt="Our drawing of three arms with the same blocks and token table: (a) the token table only; (b) one extra vector per token, fed to every block; (c) one vector per layer, P1 to P35, each fed to its own block, which is PLE"></div>
+<p class="plain">(a) against (c) measures what PLE adds. (b) against (c) asks whether the gain needs a separate vector for each layer; (b) stores 35 times fewer numbers, so read its loss beside its parameter count.</p>
+</div>
+
+<p class="footnote">Test and picture ours. In (b) and (c) the extra vectors are looked up by token id and enter each block through the same gate. Raschka's own suggestion, E2B against dense 2.3B and 5.1B models, asks a different question: whether PLE beats spending the memory on ordinary weights</p>
+
+
+---
+
+
+<!-- .slide: class="cover divider" -->
+
+<p class="kicker">Reading 3 of 4</p>
+<h1>Kimi Team 2026</h1>
+<p class="subtitle">Attention Residuals</p>
+<p class="question">Let each layer weight the outputs of the layers before it.</p>
+<ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="done">MatFormer 2024<span>nested FFN</span></li><li class="done">Gemma 3n and 4<span>per-layer embeddings</span></li><li class="now">Kimi 2026<span>attention residuals</span></li><li>Qiu 2025<span>gated attention</span></li></ol>
+
+---
+
+<p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §1 · Fig. 1</p>
+
+## Introduction
+
+<div class="rows">
+<p class="lead">A residual stream adds every layer's output with weight 1. Attention Residuals (AttnRes) let each layer take a learned, softmax-weighted mix of earlier outputs instead.</p>
+<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-attnres-fig1.png" alt="Figure 1: (a) standard residuals, attention and MoE layers each adding into one running sum from the embedding; (b) Full Attention Residuals, every layer's input an attention-weighted mix of the embedding and all earlier outputs through an AttnRes operation with a query w; (c) Block Attention Residuals, layers grouped into blocks, each layer attending over earlier block summaries, the embedding and the current partial sum"></div>
+</div>
+
+<p class="footnote">Kimi Team 2026, "Attention Residuals", technical report, arXiv:2603.15031 · §1, Fig. 1: (a) standard residuals, (b) Full AttnRes, (c) Block AttnRes. MoE: mixture of experts, many FFNs (feed-forward networks) per layer with a router that picks a few per token</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §2.1 · Residual Learning</p>
+
+## Residual Learning
+
+<div class="rows">
+<p class="lead">Unrolled, a residual stream hands layer $l$ the plain sum of the embedding and every earlier output.</p>
+<div class="eq">$$h_l = h_{l-1} + f_{l-1}(h_{l-1}) = h_1 + \sum_{i=1}^{l-1} f_i(h_i)$$</div>
+<dl class="where">
+<dt>$h_l$</dt><dd>the hidden state entering layer $l$, $d$ numbers; $h_1$ is the token embedding</dd>
+<dt>$f_i$</dt><dd>layer $i$: one attention or one MLP counts as a layer</dd>
+</dl>
+<div class="text">
+
+- The identity path carries gradients to every layer unchanged.
+- With PreNorm, each layer sees a normalised input, but the sum grows as $O(L)$ with depth.
+- So each new output is a smaller share of the sum: the paper calls this dilution.
+
+</div>
+</div>
+
+<p class="footnote">Kimi Team 2026 · §1, §2.1. PreNorm: normalise a layer's input, $h_{l} = h_{l-1} + f(\mathrm{Norm}(h_{l-1}))$. $L$: number of layers. MLP: the feed-forward block. Gradient of the loss $\mathcal{L}$: $\partial\mathcal{L}/\partial h_l$ keeps an identity term from $\prod_j (I + \partial f_j/\partial h_j)$</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §2.1 · Generalizing Residuals, Limitations</p>
+
+## Limitations
+
+<div class="rows">
+<p class="lead">Fixed or gated, a residual update sees only $h_{l-1}$: one compressed state, not the earlier outputs themselves.</p>
+<div class="eq">$$h_l = \alpha_l\, h_{l-1} + \beta_l\, f_{l-1}(h_{l-1}) \qquad \text{residual: } \alpha_l = \beta_l = 1; \quad \text{Highway: } \alpha_l = 1 - g_l,\ \beta_l = g_l$$</div>
+<p class="plain">$\alpha_l$, $\beta_l$: weights on the old state and on the new output. $g_l \in [0,1]^d$: a learned gate per coordinate. Either way the paper lists three limitations:</p>
+<div class="text">
+
+- **No selective access**: attention and MLP layers receive the same mixed state.
+- **Irreversible loss**: what the sum blurs cannot be pulled back out by a deeper layer.
+- **Output growth**: later layers learn ever larger outputs to stay influential, which can destabilise training.
+
+</div>
+</div>
+
+<p class="footnote">Kimi Team 2026 · §1, §2.1. Highway networks: Srivastava et al. 2015. §1 also cites work finding that many layers can be pruned with little loss, as a sign of buried early-layer information</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §3 · A Unified View of Time and Depth</p>
+
+## Attention Residuals
+
+<div class="cols wide-fig">
+<div class="text">
+
+<p class="lead">Attention replaced the single state of an RNN over time; AttnRes does the same over depth.</p>
+
+<div class="eq">$$\begin{gathered} h_l = \alpha_{0\to l}\, h_1 + \sum_{i=1}^{l-1} \alpha_{i\to l}\, f_i(h_i) \\ \sum_{i=0}^{l-1} \alpha_{i\to l} = 1 \end{gathered}$$</div>
+
+<p class="plain">$\alpha_{i\to l}$: the weight layer $l$ gives source $i$ (source 0: the embedding). Depth is small, $L$ under 1000, so this $O(L^2)$ attention is cheap.</p>
+
+</div>
+<div class="fig"><img src="img/week-12-attnres-timedepth.png" alt="Our grid of 4 tokens by 8 depths, two panels. Left, attention over time: at depth 6, token 4 reads tokens 1 to 4. Right, AttnRes over depth: the input to layer 6 for token 4 reads that token's own sources v0 to v5, from the embedding at row 0 up to layer 5"></div>
+</div>
+
+<p class="footnote">Kimi Team 2026 · §3, Eq. 1. Picture ours: row 0 is the embedding, row $l$ the output of layer $l$; black marks the input to layer 6 for token 4. RNN: recurrent neural network</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §3.1 · Eqs. 2-4</p>
+
+## Full Attention Residuals
+
+<div class="cols">
+<div class="text">
+
+<p class="lead">One learned query per layer scores every earlier output; a softmax turns the scores into weights.</p>
+
+<div class="eq">$$\alpha_{i\to l} = \frac{\exp\big(w_l^\top \mathrm{RMSNorm}(v_i)\big)}{\sum_{j=0}^{l-1}\exp\big(w_l^\top \mathrm{RMSNorm}(v_j)\big)}, \qquad h_l = \sum_{i=0}^{l-1}\alpha_{i\to l}\, v_i$$</div>
+
+<dl class="where">
+<dt>$v_i$</dt><dd>source $i$: $v_0 = h_1$, the embedding; $v_i = f_i(h_i)$ after that</dd>
+<dt>$w_l$</dt><dd>the pseudo-query: one learned vector of $d$ numbers per layer; "pseudo" because it is not computed from the input, so every query is known before the forward pass</dd>
+<dt>RMSNorm</dt><dd>rescales each source to unit root-mean-square, so large outputs do not dominate</dd>
+</dl>
+
+- $w_l$ starts at zero, so every score is $\exp(0) = 1$ and layer $l$ starts with a plain average, weight $1/l$ each.
+- Cost per token: $O(L^2 d)$ arithmetic and $O(Ld)$ memory for the stored outputs.
+
+</div>
+<div class="fig"><img src="img/week-12-attnres-fig1b.png" alt="Figure 1b, Full Attention Residuals: before every attention and MoE layer, an AttnRes operation takes the query w and keys and values from all earlier outputs" style="max-height:440px"></div>
+</div>
+
+<p class="footnote">Kimi Team 2026 · §3.1, Eqs. 2-4; zero initialisation from §5. Keys and values are the same vectors, $k_i = v_i$. In plain training the outputs are kept for backpropagation anyway, so memory adds nothing. New parameters: one $w_l$ and one RMSNorm per layer, a negligible share (§5)</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §3.2 · Fig. 1c</p>
+
+## Block Attention Residuals
+
+<div class="cols">
+<div class="text">
+
+<p class="lead">Block AttnRes attends over $N$ block sums instead of every earlier output.</p>
+
+<div class="eq">$$\begin{gathered} b_n = \sum_{j \in \mathcal{B}_n} f_j(h_j) \\ \text{sources for layer } i \text{ of block } n: \; b_0, \dots, b_{n-1}, \text{ and } b_n^{\,i-1} \text{ if } i \ge 2 \end{gathered}$$</div>
+
+<dl class="where">
+<dt>$\mathcal{B}_n$</dt><dd>the $S = L/N$ layers of block $n$, $L$ layers in all; inside it, a plain residual sum</dd>
+<dt>$b_0$</dt><dd>the embedding $h_1$</dd>
+<dt>$b_n^{\,i-1}$</dt><dd>the sum of the first $i - 1$ outputs of block $n$</dd>
+</dl>
+
+- $N = L$ is Full AttnRes; $N = 1$ is a standard residual with the embedding kept apart.
+- About 8 blocks recover most of the gain. The 48B model: 54 layers, 6 per block, so 9 blocks plus the embedding.
+
+</div>
+<div class="fig"><img src="img/week-12-attnres-fig1c.png" alt="Figure 1c, Block Attention Residuals: inside a block the layers add into a partial sum; each layer attends over the earlier block summaries, the embedding and the partial sum" style="max-height:500px"></div>
+</div>
+
+<p class="footnote">Kimi Team 2026 · §3.2. Why: at scale, with activation recomputation and pipeline parallelism, every layer output must be kept and passed between pipeline stages (§1, §3.1); blocks cut memory and communication from $O(Ld)$ to $O(Nd)$. The final output layer reads all $N$ block sums</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §3.1-3.2 · a toy example (ours)</p>
+
+## Block Attention Residuals
+
+<div class="rows">
+<p class="lead">In an 8-layer toy, layer 6 weighs 6 sources under Full AttnRes and 4 under Block AttnRes with $S = 2$.</p>
+<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-attnres-sources.png" alt="Our toy drawing for layer 6 of an 8-layer model. Full: six sources, v0 equal to h1, then v1 to v5, stacked to shape 6 by 1 by 4 by 16, scored by w6 transpose RMSNorm to 6 by 1 by 4, softmax over the 6 and weighted sum to h6 of shape 1 by 4 by 16. Block with S equal 2: four sources, b0 equal to h1, b1 equal to v1 plus v2, b2 equal to v3 plus v4, and the partial sum b3 superscript 1 equal to v5; stacked to 4 by 1 by 4 by 16, scores 4 by 1 by 4, the same output shape"></div>
+<div class="text">
+
+- Blocks of 2: layers 1-2 make $b_1$, layers 3-4 make $b_2$. Layer 6 is the second layer of block 3, so it also reads the partial sum $b_3^{\,1} = v_5$.
+- One query $w_6$ serves all 4 tokens; the weights still differ by token, because each token's sources differ.
+
+</div>
+</div>
+
+<p class="footnote">Picture and sizes ours: $L = 8$ layers, $S = 2$, batch 1, $T = 4$ tokens, $d = 16$. Shapes are [sources, batch, tokens, features], the order of <code>V</code> in Fig. 2. Each score: $w_6^\top \mathrm{RMSNorm}(\cdot)$ for one source and one token</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §3.2 · Fig. 2</p>
+
+## Block Attention Residuals
+
+<div class="cols" style="grid-template-columns: 7fr 3fr">
+<div class="text">
+<pre class="code" style="font-size:14px; line-height:1.36; background:#f4f4f4; padding:12px 14px; margin:0; text-align:left; white-space:pre; overflow:hidden"><code class="nohighlight" style="font-size:inherit; line-height:inherit; max-height:none">def block_attn_res(blocks, partial_block, proj, norm):
+    V = torch.stack(blocks + [partial_block])  # [N+1, B, T, D]
+    K = norm(V)
+    logits = torch.einsum('d, n b t d -> n b t', proj.weight.squeeze(), K)
+    h = torch.einsum('n b t, n b t d -> b t d', logits.softmax(0), V)
+    return h
+# one layer: attention, then MLP
+def forward(self, blocks, hidden_states):
+    partial_block = hidden_states
+    h = block_attn_res(blocks, partial_block,
+                       self.attn_res_proj, self.attn_res_norm)
+    if self.layer_number % (self.block_size // 2) == 0:   # block boundary
+        blocks.append(partial_block)
+        partial_block = None
+    attn_out = self.attn(self.attn_norm(h))
+    partial_block = (attn_out if partial_block is None
+                     else partial_block + attn_out)
+    h = block_attn_res(blocks, partial_block,
+                       self.mlp_res_proj, self.mlp_res_norm)
+    mlp_out = self.mlp(self.mlp_norm(h))
+    partial_block = partial_block + mlp_out
+    return blocks, partial_block</code></pre>
+</div>
+<div class="text">
+
+<p class="lead"><code>block_attn_res</code> runs before every attention and every MLP.</p>
+
+- `blocks` starts as $[b_0]$: "blocks already include token embedding" (a comment in Fig. 2).
+- `proj.weight` is $w_l$; `norm` is the RMSNorm on keys.
+- The softmax runs over sources, for each token.
+- At a block boundary the partial sum joins `blocks`.
+
+</div>
+</div>
+
+<p class="footnote">Kimi Team 2026 · §3.2, Fig. 2, PyTorch-style pseudocode; docstring, type hints and most comments dropped. Shapes: $B$ batch, $T$ tokens, $D$ hidden size, $N$ finished blocks. <code>block_size</code> counts attention and MLP layers, two per Transformer block</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §4.1 Training · Fig. 3</p>
+
+## Infrastructure Design
+
+<div class="rows">
+<p class="lead">Under pipeline parallelism each stage needs every earlier block sum. Caching sends only the new ones.</p>
+<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-attnres-fig3.png" alt="Figure 3: four ranks and two virtual stages; in virtual stage 0 the ranks pass growing lists of block representations, b0, then b0 and b1; in virtual stage 1 each transition sends only the increment, plus b1 and b2, because earlier blocks stay cached on the rank"></div>
+<div class="points">
+<div class="text">
+
+- Sending the whole history at every hand-off costs $\frac{C(C-1)}{2} N_p d$ per token.
+- Caching cuts the peak per hand-off from $O(C)$ to $O(P)$, a $V\times$ saving.
+
+</div>
+<div class="text">
+
+- In the figure ($P = 4$, $V = 2$), caching removes 6 repeated block transfers.
+- Measured training overhead: under 4% with pipeline parallelism, negligible without.
+
+</div>
+</div>
+</div>
+
+<p class="footnote">Kimi Team 2026 · §4.1, Eqs. 7-8, Fig. 3. $P$: physical pipeline stages (ranks); $V$: virtual stages per rank; $C = PV$ chunks; $N_p$: blocks a stage makes; $d$: hidden size. Pipeline parallelism: layers split across devices, activations passed along</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §4.2 Inference · Algorithm 1, Table 1</p>
+
+## Infrastructure Design
+
+<div class="cols wide-fig">
+<div class="text">
+
+<p class="lead">At inference the queries are fixed vectors, so a whole block's queries go out in one batch.</p>
+
+- **Phase 1**: all $S$ queries of a block attend to the stored block sums at once: one read instead of $S$.
+- **Phase 2**: each layer attends to its own block's partial sum, then merges with phase 1 by online softmax.
+- Latency overhead: under 2% "on typical inference workloads".
+- Prefill at 128K tokens: block sums take 15 GB; sharded over tensor-parallel devices, about 1.9 GB each.
+
+</div>
+<div class="fig"><img src="img/week-12-attnres-io.png" alt="Our bar chart of Table 1, memory reads plus writes per token per layer in units of d: standard residual 3d, Block AttnRes 5.5d, Full AttnRes 24d, mHC with 4 streams 34d"></div>
+</div>
+
+<p class="footnote">Kimi Team 2026 · §4.2, Alg. 1, Table 1 at $L=128$, $N=8$, $S=16$, $m=4$; chart ours. mHC: manifold-constrained hyper-connections, $m$ parallel residual streams. Online softmax: merging two softmax parts from their max and sum. Prefill: processing the prompt</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §5.1 · Table 2, Fig. 4</p>
+
+## Scaling Laws
+
+<div class="cols wide-fig">
+<div class="text">
+
+<p class="lead">At five sizes both variants beat the baseline; on the fits, Block AttnRes equals a baseline with 1.25× the compute.</p>
+
+- Kimi Linear MoE models, 194M to 528M active; only the residuals change.
+- Hyperparameters tuned for the baseline: conservative, the authors say.
+- Fits $\mathcal{L} = A \times C^{-\alpha}$: similar slopes; AttnRes sits lower.
+- At 5.6 PFLOP/s-days: Block 1.692, baseline 1.714; Full and Block end 0.001 apart.
+
+</div>
+<div class="fig"><img src="img/week-12-attnres-fig4.png" alt="Figure 4: validation loss against compute in PFLOP/s-days, log scale; three parallel dashed fits, baseline 1.891 C to the minus 0.057 on top, Full AttnRes 1.865 C to the minus 0.057 and Block AttnRes 1.870 C to the minus 0.058 below it; an arrow marks the 1.25 times compute gap"></div>
+</div>
+
+<p class="footnote">Kimi Team 2026 · §5, §5.1, Table 2, Fig. 4. $C$: training compute in PFLOP/s-days, $10^{15}$ operations per second for a day; loss: validation loss; $A$, $\alpha$: fitted constants, this $\alpha$ is not an attention weight. 1.25×: read at 5.6 PFLOP/s-days. Kimi Linear: Kimi Delta Attention and multi-head latent attention layers, 3:1, each followed by an MoE layer. Active parameters exclude embeddings</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §5.2 · Fig. 5</p>
+
+## Main Results
+
+<div class="rows">
+<p class="lead">On a 48B model trained on 1.4T tokens, Block AttnRes keeps output growth bounded and gradients more uniform across depth.</p>
+<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-attnres-fig5.png" alt="Figure 5: (a) validation loss over training, AttnRes slightly below the baseline throughout, the gap widening at the end; (b) output magnitude per Transformer block at the end of training: the baseline rises from near 0 to about 12 at the last block, AttnRes stays below 2 in a sawtooth that resets every 3 blocks; (c) gradient magnitude per block: the baseline starts near 2.4 at block 0 and decays, AttnRes starts lower and stays between about 0.1 and 0.4 after the first block"></div>
+<div class="points">
+<div class="text">
+
+- 48B total, 3B active; 27 Transformer blocks, Block AttnRes with 9 blocks.
+- (a) Loss is lower throughout; the gap widens as the learning rate decays.
+
+</div>
+<div class="text">
+
+- (b) Baseline outputs grow with depth; AttnRes outputs rise and reset at each AttnRes block (3 Transformer blocks).
+- (c) Baseline gradients pile up in the earliest blocks; AttnRes gradients are more uniform.
+
+</div>
+</div>
+</div>
+
+<p class="footnote">Kimi Team 2026 · §5.2, Fig. 5. Training: 1T tokens with a warmup-stable-decay schedule, then about 400B mid-training tokens. No seeds or error bars reported (ours). Magnitudes per Transformer block (attention plus MoE) at the end of training</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §5.2 · Table 3</p>
+
+## Main Results
+
+<div class="cols wide-fig">
+<div class="text">
+
+<p class="lead">After the same recipe, Block AttnRes matches or beats the baseline on all 15 benchmarks.</p>
+
+- Largest gains on multi-step reasoning and code: GPQA-Diamond +7.5, Math +3.6, HumanEval +3.1.
+- Our reading: knowledge tests gain less (MMLU +1.1), though not all of them (C-Eval +2.9).
+- The authors read this as depth-wise retrieval helping compositional tasks.
+
+</div>
+<div class="fig"><img src="img/week-12-attnres-bench.png" alt="Our bar chart of Table 3, Block AttnRes minus baseline in points, sorted: GPQA-Diamond 7.5, Math 3.6, HumanEval 3.1, C-Eval 2.9, MBPP 1.9, TriviaQA 1.9, BBH 1.7, MGSM 1.2, ARC-Challenge 1.1, MMLU 1.1, CMMLU 0.9, GSM8K 0.7, CMath 0.4, HellaSwag 0.2, MMLU-Pro 0"></div>
+</div>
+
+<p class="footnote">Kimi Team 2026 · §5.2, Table 3; chart ours. GPQA-Diamond: hard science questions; Math: competition maths (Minerva); HumanEval, MBPP: Python coding; MMLU: 57-subject exam; TriviaQA: trivia; C-Eval, CMMLU: Chinese exams. No error bars reported (ours)</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §5.3 · Table 4</p>
+
+## Ablation Study
+
+<div class="cols wide-fig">
+<div class="text">
+
+<p class="lead">The paper reads Table 4 as: input-dependent weights matter. DenseFormer's fixed weights gain nothing; fixed weights inside AttnRes lose 0.012.</p>
+
+- DenseFormer mixes all earlier outputs with fixed weights: 1.767 against 1.766.
+- Full AttnRes 1.737; with fixed mixing weights 1.749; sigmoid for softmax 1.741; no RMSNorm on keys 1.743.
+- A query computed from $h$ is best (1.731), but costs a $d \times d$ matrix per layer and slows decoding.
+
+</div>
+<div class="fig"><img src="img/week-12-attnres-ablation.png" alt="Our bar chart of Table 4, validation loss: baseline 1.766, DenseFormer 1.767, mHC 1.747, Full AttnRes 1.737, with input-dependent query 1.731, input-independent mixing 1.749, sigmoid 1.741, no RMSNorm 1.743; sliding window of 8 layers 1.764; Block AttnRes S=4 1.746, per-head 1.752, no RMSNorm 1.750"></div>
+</div>
+
+<p class="footnote">Kimi Team 2026 · §5.3, Table 4: the 436M model of Table 2, same budget for every variant; chart ours. The paper calls it the "16-layer" model; by its own count (attention and MLP separate) it has 32 layers</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §5.3 · Fig. 6</p>
+
+## Ablation Study
+
+<div class="cols wide-fig">
+<div class="text">
+
+<p class="lead">The paper reads Fig. 6 as: reaching far back matters more than seeing many nearby layers.</p>
+
+- A sliding window over the last 8 outputs plus the embedding: 1.764, barely below baseline.
+- Blocks of 2 to 8 layers all land near 1.746; blocks of 16 and 32 drift toward baseline.
+- The authors fix about 8 blocks for infrastructure reasons.
+
+</div>
+<div class="fig"><img src="img/week-12-attnres-fig6.png" alt="Figure 6: validation loss against block size S from 32 down to 2: 1.757, 1.753, 1.748, 1.746, 1.746; dashed lines mark the baseline at 1.766 and Full AttnRes (S=1) at 1.737"></div>
+</div>
+
+<p class="footnote">Kimi Team 2026 · §5.3, Fig. 6, same 436M model. Block size $S$: layers per block; $S = 1$ is Full AttnRes (1.737)</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §5.4.1 · Fig. 7</p>
+
+## Optimal Architecture
+
+<div class="rows">
+<p class="lead">At fixed compute and parameters, AttnRes is lower in all 25 shapes, and its best shape is deeper and narrower.</p>
+<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-attnres-fig7.png" alt="Figure 7: two 5 by 5 heatmaps of validation loss over d_model per block (15 to 75) and heads per block (0.3 to 0.7); (a) baseline, best 1.847 at 60 and 0.3, marked with a star; (b) Attention Residuals, every cell lower, best 1.802 at 45 and 0.3"></div>
+<p class="plain">Lower by 0.019 to 0.063 in every cell. Best width per block: 60 for the baseline (1.847), 45 for AttnRes (1.802). The paper reads this as AttnRes using extra depth, and adds that deeper models are slower at inference: a diagnostic, not a recommendation.</p>
+</div>
+
+<p class="footnote">Kimi Team 2026 · §5.4.1, Fig. 7. Budget: about $6.5\times10^{19}$ FLOPs and $2.3\times10^{8}$ active parameters. $L_b$: Transformer blocks; $d_{\rm model}/L_b$: width per block; $H/L_b$: attention heads per block</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §5.4.2 · Fig. 8</p>
+
+## Analyzing Learned AttnRes Patterns
+
+<div class="cols wide-fig">
+<div class="text">
+
+<p class="lead">Each row is one layer's weights over the earlier sources (columns): mostly the previous output, with learned skips further back.</p>
+
+- **Locality**: the strongest weight sits on the diagonal, the previous source.
+- **Embedding**: source 0 keeps weight throughout, more before attention layers.
+- **Specialisation**: inputs to MLPs look back less far than inputs to attention.
+- **Blocks** keep the same three patterns, more sharply.
+
+</div>
+<div class="fig"><img src="img/week-12-attnres-fig8.png" alt="Figure 8: four heatmaps of learned weights, rows layers 1 to 16, columns sources; top Full AttnRes before attention and before MLP, with a bright diagonal, a persistent first column for the embedding, and a few off-diagonal spots; bottom Block AttnRes over blocks 0 to 8 with the same diagonal and embedding column"></div>
+</div>
+
+<p class="footnote">Kimi Team 2026 · §5.4.2, Fig. 8, the 436M model, averaged over tokens; darker is more weight. Pre-Attn, Pre-MLP: the input to an attention or an MLP layer</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §6.2 · Fig. 9</p>
+
+## Residual Connections as Structured Matrices
+
+<div class="rows">
+<p class="lead">The paper writes each residual variant as a depth mixing matrix $\mathbf{M}$: earlier ones are linear attention over depth, AttnRes is softmax attention.</p>
+<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-attnres-fig9.png" alt="Figure 9: depth mixing matrices for four layers: Highway with carry products of gates; (m)HC with products of beta, transition matrices A and alpha; Full AttnRes with a separate phi score for every query and source; Block AttnRes where sources in a finished block share one score"></div>
+<p class="plain">$h_l = \sum_i \mathbf{M}_{i\to l}\, v_i$: row $l$ holds the weight layer $l$ gives each earlier output $v_i$. Standard residual: all ones below the diagonal. Highway: rank 1, input-dependent. (m)HC: rank $m$, its number of streams. Full AttnRes: dense, rank $L$. Block AttnRes: between $N$ and $N + S$.</p>
+</div>
+
+<p class="footnote">Kimi Team 2026 · §6.2, Fig. 9 ($L = 4$; Block with $S = 2$). (m)HC: (manifold-constrained) hyper-connections. Rank: semiseparable rank, the largest rank of any block below the diagonal. $\phi(w, k) = \exp(w^\top\mathrm{RMSNorm}(k))$, the unnormalised score</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Kimi Team 2026</span> · Conclusion</p>
+
+## Conclusion
+
+<div class="rows">
+<div class="points">
+<div class="text">
+
+<p class="plain"><b>The authors</b></p>
+
+- Softmax attention over depth replaces the fixed residual sum.
+- Gains hold across the scaling sizes and on a 48B model.
+- About 8 blocks keep most of the gain; finer blocks may pay off on future hardware.
+
+</div>
+<div class="text">
+
+<p class="plain"><b>Our review</b></p>
+
+- No seeds or error bars at 48B; the smallest gains (HellaSwag +0.2, CMath +0.4, GSM8K +0.7) may be noise.
+- The scaling study stops at 528M active parameters.
+- "Under 2%" latency names no workload; the best variant (input-dependent query) is left out for speed.
+
+</div>
+</div>
+<p class="lead" style="margin-top:14px">The open test: Full and Block AttnRes at several block sizes on the same hardware, measuring loss, peak memory and decode latency, over several seeds.</p>
+</div>
+
+<p class="footnote">Kimi Team 2026 · Conclusion; §4.2, §5.1-5.3. Review and test ours. The scaling runs share hyperparameters tuned for the baseline, which the authors argue favours it</p>
+
+
+---
+
+
+<!-- .slide: class="cover divider" -->
+
+<p class="kicker">Reading 4 of 4</p>
+<h1>Qiu et al. 2025</h1>
+<p class="subtitle">Gated Attention for Large Language Models: Non-linearity, Sparsity, and Attention-Sink-Free</p>
+<p class="question">A sigmoid gate after attention, head by head.</p>
+<ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="done">MatFormer 2024<span>nested FFN</span></li><li class="done">Gemma 3n and 4<span>per-layer embeddings</span></li><li class="done">Kimi 2026<span>attention residuals</span></li><li class="now">Qiu 2025<span>gated attention</span></li></ol>
+
+---
+
+<p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §1 · Fig. 1</p>
+
+## Introduction
+
+<div class="rows">
+<p class="lead">Qiu et al. place a sigmoid gate at five points in softmax attention. Right after the attention output ($G_1$), it lowers perplexity, raises MMLU and nearly removes the loss spikes.</p>
+<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-gated-fig1.png" alt="Figure 1: left, an attention layer with five gate positions, G4, G3, G2 after the query, key and value layers, G1 after scaled dot-product attention and concat, labelled most effective, G5 after the dense output layer; middle, bars of change in average perplexity and MMLU per position, SDPA -0.265 and +2.03, value -0.206 and +0.38, key, query -0.045, dense +0.62 MMLU; right, training loss over 360k steps, the baseline with many spikes and the SDPA output gate smooth and lower"></div>
+</div>
+
+<p class="footnote">Qiu et al. 2025, "Gated Attention for Large Language Models: Non-linearity, Sparsity, and Attention-Sink-Free", arXiv:2505.06708, Qwen Team · §1, Fig. 1: left, the five positions; middle, change in perplexity and MMLU per position (15B MoE); right, training loss of a 1.7B dense model over 3.5T tokens. Perplexity (PPL): exp of the mean next-token loss, lower is better. MMLU: 57-subject multiple-choice exam</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §2.1 · Eqs. 1-4, Fig. 1</p>
+
+## Multi-Head Attention
+
+<div class="cols wide-text">
+<div class="text">
+<p class="lead">Attention runs in four steps; the paper names five gate positions along them.</p>
+<div class="eq">$$Q = XW_Q,\quad K = XW_K,\quad V = XW_V$$</div>
+<div class="eq">$$\text{head}_k = \mathrm{softmax}\!\Big(\frac{Q_kK_k^\top}{\sqrt{d_k}}\Big)V_k$$</div>
+<div class="eq">$$O = \mathrm{Concat}(\text{head}_1, \dots, \text{head}_h)\,W_o$$</div>
+<dl class="where">
+<dt>$X$</dt><dd>$n$ tokens by $d_{\rm model}$ numbers, the layer's input after its normalisation</dd>
+<dt>$d_k$, $h$</dt><dd>the size of one head, and the number of heads; $Q_k$, $K_k$, $V_k$: head $k$'s columns</dd>
+<dt>$W_o$</dt><dd>the output (dense) layer, $hd_k \times d_{\rm model}$</dd>
+<dt>$G_1$ to $G_5$</dt><dd>$G_4$, $G_3$, $G_2$ after $Q$, $K$, $V$; $G_1$ after each head's weighted sum; $G_5$ after $W_o$</dd>
+</dl>
+</div>
+<div class="fig"><img src="img/week-12-gated-fig1-left.png" alt="Figure 1 left: query, key and value layers each followed by a gate (G4, G3, G2), scaled dot-product attention over several heads, concat, then G1 marked most effective, the dense layer W_o, then G5"></div>
+</div>
+
+<p class="footnote">Qiu et al. 2025 · §2.1, Eqs. 1-4, Fig. 1 left. SDPA (scaled dot-product attention): the softmax-weighted sum of values inside one head. Each softmax row is non-negative and sums to 1</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §2.2 · Eq. 5</p>
+
+## The Gate
+
+<div class="rows">
+<p class="lead">A gate multiplies a tensor $Y$ by scores between 0 and 1, computed from the layer's input.</p>
+<div class="eq">$$Y' = Y \odot \sigma(XW_\theta), \qquad \sigma(x) = \frac{1}{1 + e^{-x}}$$</div>
+<dl class="where">
+<dt>$Y$, $\odot$</dt><dd>the tensor to gate, at $G_1$ every head's output before $W_o$; elementwise product</dd>
+<dt>$X$, $W_\theta$</dt><dd>the input after normalisation, the same one that makes $Q$, $K$, $V$; learned weights, $d_{\rm model} \times hd_k$ at $G_1$</dd>
+</dl>
+<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-gated-gate.png" alt="Our toy for one token: the attention output Y, eight numbers split into two heads of four; the gate scores 0.90, 0.05, 0.60, 0.02 for head 1 and 0.03, 0.01, 0.04, 0.02 for head 2; their product keeps two dimensions of head 1 and almost nothing of head 2; then concat and W_o give the output O"></div>
+</div>
+
+<p class="footnote">Qiu et al. 2025 · §2.2, Eq. 5. Picture ours, numbers illustrative: 4 tokens, 2 heads of $d_k = 4$, $d_{\rm model} = 8$, one token shown. For all 4 tokens, $XW_\theta$ is [1, 4, 8], viewed as [1, 4, 2, 4] to match $Y$. The paper's default: per head, multiplied, sigmoid; its best variant gives one score per head and dimension (Table 1 row 5)</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §2.2 · five design choices</p>
+
+## Five Design Choices
+
+<div class="rows">
+<p class="lead">Besides the position, the paper varies how many scores there are, whether heads share them, how they apply, and the activation.</p>
+<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-gated-granularity.png" alt="Our toy gate scores for one token, two heads of four dimensions: elementwise, eight different scores, W_theta 8 by 8, Table 1 adds 201M parameters; headwise, one score per head repeated across its four dimensions, W_theta 8 by 2, adds 1.6M; head-shared, the elementwise scores averaged over heads so both heads get 0.47, 0.38, 0.32, 0.02, W_theta 8 by 8, adds 201M"></div>
+<p class="plain">Also varied: the position, $G_1$ to $G_5$; multiplied, $Y \odot \sigma(XW_\theta)$, or added, $Y + \mathrm{SiLU}(XW_\theta)$; and sigmoid or SiLU, where $\mathrm{SiLU}(x) = x\,\sigma(x)$ is not bounded.</p>
+</div>
+
+<p class="footnote">Qiu et al. 2025 · §2.2, §3.2.1. Picture ours, one token of the toy, scores illustrative. Parameter counts from Table 1, a 15B MoE with 32 query heads of 128 dimensions. Head-shared: §2.2 says $W_\theta$ is shared across heads, but §3.2.1 and Table 1 (+201M) average the elementwise scores over the query heads; we draw the latter</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · not in the paper · Qwen3-Next code</p>
+
+## The Gate in Code
+
+<div class="cols" style="grid-template-columns: 7fr 3fr">
+<div class="text">
+<pre class="code" style="font-size:14px; line-height:1.36; background:#f4f4f4; padding:12px 14px; margin:0; text-align:left; white-space:pre; overflow:hidden"><code class="nohighlight" style="font-size:inherit; line-height:inherit; max-height:none"># x: the layer input after its RMSNorm, [B, T, d_model]
+q, gate = torch.chunk(
+    self.q_proj(x).view(B, T, -1, self.head_dim * 2), 2, dim=-1)
+gate = gate.reshape(B, T, -1)        # [B, T, heads * head_dim]
+q = self.q_norm(q).transpose(1, 2)
+k = self.k_norm(self.k_proj(x).view(B, T, -1, self.head_dim)).transpose(1, 2)
+v = self.v_proj(x).view(B, T, -1, self.head_dim).transpose(1, 2)
+q, k = apply_rotary_pos_emb(q, k, cos, sin)
+out, _ = attention(self, q, k, v, attention_mask,
+                   scaling=self.head_dim ** -0.5)
+out = out.reshape(B, T, -1)          # concat the heads
+out = out * torch.sigmoid(gate)      # G1: per head and dimension
+return self.o_proj(out)</code></pre>
+</div>
+<div class="text">
+
+<p class="lead">The query projection is twice as wide: half becomes the query, half the gate.</p>
+
+- `gate` has one score per head and dimension: $G_1$, elementwise.
+- 16 query heads of 256: `q_proj` gives 8,192 outputs, not 4,096.
+- One multiply before `o_proj`.
+
+</div>
+</div>
+
+<p class="footnote">Not from the paper: Hugging Face transformers 5.16.1, <code>Qwen3NextAttention.forward</code>, with names and shapes simplified and the cache and dropout dropped. Sizes are the config defaults (Qwen3-Next-80B-A3B), which use this softmax attention in every fourth layer and linear attention in the others. B: batch, T: tokens</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §3.1 · Experimental Setups</p>
+
+## Experimental Setup
+
+<div class="rows">
+<p class="lead">Two model families, and baselines that get comparable extra parameters in other ways.</p>
+<div class="points">
+<div class="text">
+
+<p class="plain"><b>Models</b></p>
+
+- MoE: 15B parameters, 2.54B used per token; 128 experts, 8 chosen per token.
+- Dense: 1.7B parameters, 28 or 48 layers.
+- Up to 3.5T tokens, sequences of 4,096 tokens.
+- The gate adds under 2% wall-clock time; no workload is named.
+
+</div>
+<div class="text">
+
+<p class="plain"><b>Fair comparison</b></p>
+
+- In the MoE, the $G_1$ gate adds 201M parameters.
+- So the baseline also grows instead: 4 more key-value heads (+50M), 16 more query heads (+201M), or 4 more experts (+400M).
+- Dense models narrow the FFN so the gated and plain models have equal parameter counts.
+
+</div>
+</div>
+</div>
+
+<p class="footnote">Qiu et al. 2025 · §3.1, §3.2. MoE: mixture of experts, many FFNs per layer with a router picking a few per token. Baseline attention: 32 query heads sharing 4 key-value heads (GQA), 128 dimensions each. Tests: HellaSwag, sentence completion; MMLU; GSM8k, grade-school maths; HumanEval, Python coding; C-Eval and CMMLU, Chinese exams. PPL averaged over held-out English, Chinese, code, maths, law and literature</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §3.2.1 · Table 1, rows 1-9</p>
+
+## Gate Positions
+
+<div class="cols wide-fig">
+<div class="text">
+
+<p class="lead">On perplexity, only gates on the attention output ($G_1$) or on the values ($G_2$) beat the parameter-matched baselines.</p>
+
+- $G_1$: PPL 6.026 ▸ 5.761, MMLU 58.79 ▸ 60.82.
+- $G_2$: PPL 5.820 with only 25M parameters, but MMLU +0.38.
+- Gates on keys, queries or the final output: PPL within 0.05 of the baseline.
+- Extra heads or experts: 5.95 to 5.98.
+
+</div>
+<div class="fig"><img src="img/week-12-gated-positions.png" alt="Our bar chart of Table 1 rows 1 to 9, average PPL and MMLU: baseline 6.026 and 58.79; 4 more KV heads 5.979 and 59.78; 16 more query heads 5.953 and 58.45; 4 more experts 5.964 and 58.84; G1 attention output 5.761 and 60.82; G2 value 5.820 and 59.17; G3 key 6.016 and 59.18; G4 query 5.981 and 58.74; G5 dense output 6.017 and 59.41"></div>
+</div>
+
+<p class="footnote">Qiu et al. 2025 · §3.2.1, Table 1: 15B MoE, 400B tokens, learning rate up to 2e-3, batch 1024; chart ours. Grey: the baseline and the parameter-matched baselines; dashed line: baseline. One run per row, no seeds or error bars reported (ours)</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §3.2.1 · Table 1, rows 5-6, 10-15</p>
+
+## Granularity and Form
+
+<div class="cols wide-fig">
+<div class="text">
+
+<p class="lead">The paper reads Table 1 as: each head needs its own scores; granularity and activation matter less.</p>
+
+- One score per head adds 1.6M parameters and keeps most of the gain: 5.792 against 5.761.
+- Shared across heads: 5.801, MMLU 60.06 against 60.82.
+- Added (5.821) or SiLU (5.822) gates trail the multiplied sigmoid.
+
+</div>
+<div class="fig"><img src="img/week-12-gated-variants.png" alt="Our bar chart of Table 1 variants, average PPL and MMLU: G1 elementwise 5.761 and 60.82; G1 headwise 5.792 and 60.05; G1 head-shared 5.801 and 60.06; G1 additive SiLU 5.821 and 60.06; G1 elementwise SiLU 5.822 and 60.49; G2 value 5.820 and 59.17; G2 headwise 5.808 and 59.32; G2 head-shared 5.867 and 59.02; baseline 6.026 and 58.79 dashed"></div>
+</div>
+
+<p class="footnote">Qiu et al. 2025 · §3.2.1, Table 1; chart ours. Dark: $G_1$; grey: $G_2$; dashed: baseline. Added: $Y + \mathrm{SiLU}(XW_\theta)$. Gaps of a few hundredths of PPL come from single runs (ours)</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §3.2.2 · Fig. 1, Table 2, rows 1-4</p>
+
+## Training Stability
+
+<div class="cols wide-text">
+<div class="text">
+
+<p class="lead">In a 1.7B dense model over 3.5T tokens, the gated run has almost no loss spikes and ends lower.</p>
+
+- Both runs share hyperparameters tuned for the baseline.
+- 3.5T tokens: PPL 6.180 ▸ 6.130; HumanEval 34.15 ▸ 37.80; MMLU 59.10 ▸ 59.61.
+- 400B tokens: PPL 7.499 ▸ 7.404.
+
+</div>
+<div class="fig"><img src="img/week-12-gated-fig1-right.png" alt="Figure 1 right: training loss from 2.30 down to about 1.97 over 360k steps; the grey baseline has dozens of tall spikes, the blue SDPA output gate run is smooth and slightly lower"></div>
+</div>
+
+<p class="footnote">Qiu et al. 2025 · §3.2.2, Fig. 1 right: loss smoothed with coefficient 0.9; grey baseline, blue $G_1$ gate. Table 2 rows 1-4: 28 layers, learning rate 4.5e-3, batch 2048 (3.5T) or 4e-3, 1024 (400B). Loss spike: a sudden jump in training loss that training then recovers from</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §3.2.2 · Table 2, rows 5-14</p>
+
+## Learning Rate and Depth
+
+<div class="cols wide-fig">
+<div class="text">
+
+<p class="lead">At 48 layers, a learning rate of 8e-3 breaks the baseline but not the gated model.</p>
+
+- 400B tokens: the baseline falls to PPL 9.195; sandwich norm rescues it (7.407) but gains nothing.
+- 1T tokens: the baseline diverges; the gated model reaches 7.078, its best.
+- Our check: at 400B, the higher rate costs the gate PPL (7.288 ▸ 7.325) but lifts MMLU (52.44 ▸ 54.47).
+
+</div>
+<div class="fig"><img src="img/week-12-gated-lr.png" alt="Our bar chart of Table 2 rows 5 to 14, 48-layer 1.7B dense, PPL and MMLU: 400B tokens, baseline LR 4e-3 7.421 and 52.04, baseline 8e-3 9.195 and 44.28, baseline with sandwich norm 8e-3 7.407 and 52.07, gate elementwise 4e-3 7.288 and 52.44, gate headwise 4e-3 7.370 and 53.83, gate elementwise 8e-3 7.325 and 54.47; 1T tokens, baseline 5.3e-3 7.363 and 54.44, baseline 8e-3 diverged, gate 5.3e-3 7.101 and 55.70, gate 8e-3 7.078 and 56.47"></div>
+</div>
+
+<p class="footnote">Qiu et al. 2025 · §3.2.2, Table 2: 1.7B dense, 48 layers; batch 1024 (400B tokens) or 4096 (1T); chart ours. LR: maximum learning rate. Sandwich norm: normalise each attention and FFN output before adding it to the residual stream</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §4.1 · Eqs. 6-8</p>
+
+## A Low-Rank Map
+
+<div class="rows">
+<p class="lead">Per head, the value and output maps merge into one low-rank map.</p>
+<div class="eq">$$o_i^k = \Big(\sum_{j \le i} S_{ij}^k\, X_j W_V^k\Big) W_O^k = \sum_{j \le i} S_{ij}^k\, X_j \underbrace{W_V^k W_O^k}_{\text{rank} \,\le\, d_k}$$</div>
+<p class="plain">$o_i^k$: head $k$'s part of token $i$'s output. $X_j$: token $j$'s input. $S_{ij}^k$: head $k$'s weight from token $i$ to $j$. $W_O^k$: head $k$'s $d_k$ rows of $W_o$.</p>
+<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-gated-lowrank.png" alt="Our matrix drawing: without a gate, W_V (8 by 4) times W_O (4 by 8) equals one fixed 8 by 8 map M of rank at most 4 for every token; with the G1 gate, W_V times a diagonal of gate scores from X_i times W_O equals a map M_i of rank at most 4 that differs for each query token i"></div>
+</div>
+
+<p class="footnote">Qiu et al. 2025 · §4.1, Eqs. 6-8. Picture ours, toy sizes $d_{\rm model} = 8$, $d_k = 4$; $g_i^k$: head $k$'s gate scores for token $i$. $G_5$ comes after $W_o$, so the paper says it has no effect (Table 1: PPL 6.017 against 6.026). With grouped-query attention, heads in a group share $W_V$, which the paper says lowers expressiveness further. Our note: the gated map still has rank at most $d_k$; the gate makes it change with the token, it does not raise the rank</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §4.1 · Table 3</p>
+
+## Non-Linearity Tests
+
+<div class="cols wide-fig">
+<div class="text">
+
+<p class="lead">The paper reads Table 3 as: a non-linear step between $W_V$ and $W_O$ helps. The sigmoid gate scores best.</p>
+
+- RMSNorm on each head's output, almost no new parameters: 5.847.
+- SiLU alone, no new parameters: 5.975, with most benchmark scores unchanged.
+- Added gate: 5.821 with SiLU, 5.882 without.
+- Our reading: the added gate without SiLU is linear, yet gains 0.14, so not all of the gain is non-linearity.
+
+</div>
+<div class="fig"><img src="img/week-12-gated-nonlin.png" alt="Our bar chart of Table 3, PPL and MMLU: baseline 6.026 and 58.79; G1 sigmoid gate 5.761 and 60.82; G2 sigmoid gate 5.820 and 59.17; G1 additive gate with SiLU 5.821 and 60.06; G1 RMSNorm per head 5.847 and 60.15; G1 SiLU with no parameters 5.975 and 59.55; G1 additive gate with no activation 5.882 and 59.20"></div>
+</div>
+
+<p class="footnote">Qiu et al. 2025 · §4.1, Table 3: the MoE setting of Table 1; chart ours. RMSNorm per head: the paper's "GroupNorm" row, each head's output scaled to unit root-mean-square</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §4.2 · query dependence (iii)</p>
+
+## Whose State Sets the Gate
+
+<div class="rows">
+<p class="lead">$G_1$ and $G_2$ both add a non-linear step, but a different token's hidden state computes the gate.</p>
+<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-gated-query.png" alt="Our drawing for query token 4 in one head: on the left, G2 multiplies each value v1 to v4 by a gate from its own token, g of X1 to g of X4, before the weighted sum gives o4; on the right, G1 takes the weighted sum of v1 to v4 first and then multiplies it by g of X4, the query token's gate"></div>
+<p class="plain">$G_2$: the gate belongs to each source token, whoever is reading it. $G_1$: the reading token decides how much of what it gathered to keep. The paper suggests the gate "may filter out irrelevant contextual information for the query".</p>
+</div>
+
+<p class="footnote">Qiu et al. 2025 · §4.2 (iii), Eqs. 7-8. Picture ours: query token 4 reads tokens 1 to 4 in one head; $v_j = X_jW_V^k$; $g(X) = \sigma(XW_\theta)$; $S_{4j}$: attention weights; $W_O$ left out</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §4.2 · Fig. 3</p>
+
+## Gate Scores Are Sparse
+
+<div class="rows">
+<p class="lead">Trained $G_1$ gate scores sit mostly near zero, with a mean of 0.116.</p>
+<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-gated-fig3.png" alt="Figure 3: three histograms of gate scores from 0 to 1; SDPA elementwise gate piled up near 0, mean 0.116; value elementwise gate, mean 0.221, with a longer tail; SDPA elementwise head-shared gate, flatter, mean 0.271"></div>
+<div class="text">
+
+- Gates on the values ($G_2$) are less sparse: mean 0.221. Shared across heads: 0.271.
+- The paper's reading: heads need different sparsity, and the sparsest gate performs best.
+
+</div>
+</div>
+
+<p class="footnote">Qiu et al. 2025 · §4.2 (i)-(ii), Fig. 3: gate scores of all layers on the test perplexity data; left $G_1$ elementwise, middle $G_2$ elementwise, right $G_1$ head-shared. Sparse here means most scores near 0, not exactly 0</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §4.2 · Table 4</p>
+
+## Sparsity Tests
+
+<div class="cols wide-fig">
+<div class="text">
+
+<p class="lead">Two controls test sparsity: a gate that ignores the input, and a gate that cannot close.</p>
+
+- Input-independent: one learned score per head and dimension, the same for every token: mean 0.335, PPL 5.917.
+- NS-sigmoid, $0.5 + 0.5\sigma(x)$: scores stay in $[0.5, 1]$: mean 0.653, PPL 5.900.
+- Each keeps under half of the $G_1$ gain.
+- Our note: a fixed score is a rescaling $W_o$ could absorb, so its gain comes from training, not non-linearity as the paper suggests.
+
+</div>
+<div class="fig"><img src="img/week-12-gated-sparsity.png" alt="Our bar chart of Table 4 rows 2 to 7, mean gate score and PPL: G1 elementwise 0.116 and 5.761; G1 headwise 0.172 and 5.792; G1 head-shared 0.271 and 5.801; G2 elementwise 0.221 and 5.820; G1 input-independent 0.335 and 5.917; G1 NS-sigmoid 0.653 and 5.900; baseline PPL 6.026 dashed"></div>
+</div>
+
+<p class="footnote">Qiu et al. 2025 · §4.2 (iii)-(iv), Table 4; chart ours. Mean gate score over all layers on the test perplexity data. NS: non-sparse. Input-independent scores start at $\sigma(0) = 0.5$, from zero-initialised parameters. The $G_1$ gain: 6.026 ▸ 5.761</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §4.3 · Fig. 2</p>
+
+## Attention Sink
+
+<div class="cols wide-fig">
+<div class="text">
+
+<p class="lead">Without a gate, 46.7% of attention goes to the first token on average; with the $G_1$ gate, 4.8%.</p>
+
+- Attention sink: a token, usually the first, that takes a large share of attention without being relevant.
+- Layer 21: 83% on the first token without the gate, 4% with it.
+- In the last layer, the gated model attends more to single tokens (the diagonal).
+
+</div>
+<div class="fig"><img src="img/week-12-gated-fig2.png" alt="Figure 2: top row baseline, bottom row with the output gate; left, attention on the first token per layer, baseline jumping from about 0.06 to above 0.5 after layer 5 with mean 0.467, gated flat near 0.05 with mean 0.048; middle and right, attention maps of layers 21 and 23 over 64 tokens, baseline with a bright first column (0.83 and 0.41), gated without it (0.04 and 0.01) and with a bright diagonal in layer 23"></div>
+</div>
+
+<p class="footnote">Qiu et al. 2025 · §4.3, Fig. 2: left, attention on the first token per layer; middle and right, layers 21 and 23 averaged over heads, first 64 tokens. The caption does not name the model; the figure shows 24 layers, which match the MoE by our count of Table 1's gate parameters</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §4.3, App. A.2 · a toy example (ours)</p>
+
+## Two Ways to Add Nothing
+
+<div class="rows">
+<p class="lead">A head that should add nothing can park its weight on a near-empty token, or spread it and close its gate.</p>
+<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-gated-sinktoy.png" alt="Our toy for query token 4 in one head, values 0, 1, 1, 1: without a gate the weights are 0.90, 0.04, 0.03, 0.03, so the output is 0.10; with a gate the weights are 0.10, 0.30, 0.30, 0.30, the mixed value 0.9 is multiplied by a gate of 0.1, giving 0.09"></div>
+<p class="plain">Softmax weights are non-negative and sum to 1, so without a gate the output is a weighted average of values: small only if those values are small or cancel. App. A.2 fits this reading: the gate shrinks the attention output's mean size from 0.71 to 0.05, near the baseline's 0.04.</p>
+</div>
+
+<p class="footnote">Picture ours, numbers illustrative: one head, query token 4, values as single numbers. The reading is the paper's (§1: sinks as redundant attention forced by softmax normalisation; App. A.2 and its Fig. 4: the gate "might serve a similar function as attention sink"), building on Xiao et al. 2023 and Gu et al. 2024</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §4.3 · Table 4, App. A.3, A.5</p>
+
+## Massive Activations
+
+<div class="cols wide-fig">
+<div class="text">
+
+<p class="lead">Only head-specific gates on the attention output remove both the sink and the massive activations.</p>
+
+- Largest hidden value per layer, averaged: 1053 without a gate, 94 with $G_1$.
+- $G_2$ also cuts it (125), yet the sink stays (0.297): massive activations are "not a prerequisite for attention sinks".
+- The paper links smaller activations to fewer BF16 rounding errors, so to stability; clipping outputs at 100 still fails to converge at learning rate 8e-3.
+
+</div>
+<div class="fig"><img src="img/week-12-gated-sink.png" alt="Our bar chart of Table 4, attention on the first token and largest activation: baseline 0.467 and 1053; G1 elementwise 0.048 and 94; G1 headwise 0.073 and 98; G1 head-shared 0.301 and 286; G2 elementwise 0.297 and 125; G1 input-independent 0.364 and 471; G1 NS-sigmoid 0.451 and 892"></div>
+</div>
+
+<p class="footnote">Qiu et al. 2025 · §4.3, Table 4 (M-Act, F-Attn), App. A.3, A.5; chart ours. In the baseline the massive activations start at an early FFN output (layer 5, counting from 0) and stay in the residual stream. BF16: 16-bit floating point, the usual training format</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §4.4 · Table 5</p>
+
+## Context Length
+
+<div class="cols wide-fig">
+<div class="text">
+
+<p class="lead">Extended to 128k tokens with YaRN, the gated model scores 58.82 on RULER at 128k, the baseline 31.65.</p>
+
+- Both: RoPE base 10k ▸ 1M, then 80B tokens at 32k.
+- Up to 32k the two are close: 79.77 against 79.50 at 32k.
+- With YaRN both drop within 32k, the baseline far more: −41.56 at 32k against −6.89.
+- The paper's guess: the baseline shapes attention with sinks, and they do not adapt when YaRN rescales positions.
+
+</div>
+<div class="fig"><img src="img/week-12-gated-ruler.png" alt="Our line chart of Table 5, RULER score by context length: 32k models, gate 90.56, 87.11, 84.61, 79.77 and baseline 88.89, 85.88, 83.15, 79.50 from 4k to 32k; YaRN to 128k, gate 88.13, 80.01, 76.74, 72.88, 66.60, 58.82 and baseline 82.90, 71.52, 61.23, 37.94, 37.51, 31.65 from 4k to 128k"></div>
+</div>
+
+<p class="footnote">Qiu et al. 2025 · §4.4, Table 5: the models trained on 3.5T tokens; chart ours. RULER: synthetic long-context tests (retrieval, multi-hop tracing, aggregation), scored 0-100. RoPE: rotary position embedding. YaRN: rescales RoPE frequencies to run past the trained length, here without further training</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §6 · Conclusion, Limitations</p>
+
+## Conclusion
+
+<div class="rows">
+<div class="points">
+<div class="text">
+
+<p class="plain"><b>The authors</b></p>
+
+- A per-head sigmoid gate after attention beats parameter-matched baselines, at under 2% extra time.
+- It trains stably at higher learning rates.
+- They credit a non-linear step between $W_V$ and $W_O$, and sparse, query-dependent scores.
+- It removes the attention sink and helps length extension; they give no theory for that link.
+
+</div>
+<div class="text">
+
+<p class="plain"><b>Our review</b></p>
+
+- One run per variant, no error bars; many gaps are a few hundredths of PPL.
+- The gate keeps rank at most $d_k$; a fixed gate, which is linear, still gains 0.11.
+- $G_5$ gates the sum over heads, so it cannot close one head alone; this also fits the per-head results.
+- Closest prior work: gating in attention reduced outliers in BERT and ViT (Bondarenko et al. 2023).
+
+</div>
+</div>
+<p class="lead" style="margin-top:14px">The open test: a baseline with another sink fix, such as softmax with +1 in its denominator, against the gate on RULER after YaRN, over several seeds.</p>
+</div>
+
+<p class="footnote">Qiu et al. 2025 · §5, §6, Limitations. Review and test ours. If the other sink fix closes the 128k gap, the sink explains it; if not, the gate does more. Bondarenko et al. 2023, "Quantizable Transformers": gated attention for quantization in encoder models</p>
+
