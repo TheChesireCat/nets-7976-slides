@@ -523,7 +523,7 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 <div class="cols" style="grid-template-columns: 3.6fr 6.4fr; flex:1; min-height:0">
 <div class="fig"><img src="img/week-12-ple-fig6.png" alt="Raschka's Figure 6: the Gemma 4 block, repeated 35 times, with pre- and post-RMSNorm around sliding-window grouped-query attention and around the feed-forward layer, each with its residual add; after the second add the hidden state leaves for the orange PLE path box, where gate(z) is multiplied by PLE, passed through a Linear layer and an RMSNorm, and added back as a third residual update at the top" style="max-height:392px"></div>
 <div class="text">
-<pre class="code" style="font-size:13.5px; line-height:1.34; background:#f4f4f4; padding:10px 14px; margin:0; text-align:left; white-space:pre; overflow:hidden"><code class="nohighlight" style="font-size:inherit; line-height:inherit; max-height:none">class Gemma4BlockWithPLE(nn.Module):
+<pre class="code" style="font-size:13.5px; line-height:1.34; margin:0; text-align:left; white-space:pre; overflow:hidden"><code class="language-python" data-noescape style="font-size:inherit; line-height:inherit; max-height:none; padding:10px 14px">class Gemma4BlockWithPLE(nn.Module):
     def __init__(self, dim, ple_dim):
         ...  # lines 3-11: the norms, attention, feed-forward
         # PLE path
@@ -554,13 +554,12 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 ## The PLE Update
 
 <div class="rows">
-<p class="lead">The gate narrows $z$ to <code>ple_dim</code> numbers; after the product with <code>ple_l</code>, the update widens back to <code>dim</code>.</p>
-<div class="eq">$$\texttt{out} = z + \mathrm{RMSNorm}\big(W_{\rm up}\,[\,(W_{\rm gate}\,z) \odot p_\ell\,]\big)$$</div>
-<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-ple-update.png" alt="Our trace of the Fig. 6 code at toy sizes, one row per value: z, 8 cells; ple_gate(z), 3 cells; ple_l, 3 cells; their elementwise product, 3 cells; ple_up of it, 8 cells; ple_norm of that, 8 cells with the same pattern; z plus the update, 8 cells" style="max-height:282px"></div>
+<p class="lead">The gate narrows $z$ to <code>ple_dim</code> numbers and the update widens back to <code>dim</code>:<br>$\texttt{out} = z + \mathrm{RMSNorm}\big(W_{\rm up}\,[\,(W_{\rm gate}\,z) \odot p_\ell\,]\big)$.</p>
+<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-ple-update.png" alt="Our trace of the Fig. 6 code at toy sizes, one row per value: z, 8 cells; ple_gate(z), 3 cells; ple_l, 3 cells; their elementwise product, 3 cells; ple_up of it, 8 cells; ple_norm of that, 8 cells with the same pattern; z plus the update, 8 cells" style="max-height:312px"></div>
 <p class="plain">$z$: the hidden state after the feed-forward update. <code>out</code>: the block's output. $W_{\rm gate}$: <code>ple_gate</code>, <code>dim</code> ▸ <code>ple_dim</code>. $p_\ell$: <code>ple_l</code>. $\odot$: the elementwise product, the code's <code>*</code>. $W_{\rm up}$: <code>ple_up</code>, <code>ple_dim</code> ▸ <code>dim</code>. RMSNorm: <code>ple_norm</code>.</p>
 </div>
 
-<p class="footnote">Raschka 2026, Fig. 6 code; trace ours at toy sizes, <code>dim</code> = 8 and <code>ple_dim</code> = 3, shades and the norm's scale made up (darker is larger). Linear: a learned matrix plus a bias; the biases are left out of the equation</p>
+<p class="footnote">Raschka 2026, Fig. 6 code; trace ours, shades and the norm's scale made up (darker is larger). Linear: a learned matrix plus a bias; the biases are left out of the equation</p>
 
 ---
 
@@ -573,7 +572,7 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 <div class="cols" style="grid-template-columns: 3fr 7fr; flex:1; min-height:0">
 <div class="fig"><img src="img/week-12-ple-fig7.png" alt="Raschka's Figure 7: the Gemma 4 block repeated 35 times; in orange, the tokenized text goes to a per-layer embedding lookup, the token embedding goes through a Linear layer, the two are added, then reshaped so that layer l selects its slice, which feeds the PLE input of the PLE path box" style="max-height:430px"></div>
 <div class="text">
-<pre class="code" style="font-size:13.5px; line-height:1.34; background:#f4f4f4; padding:10px 14px; margin:0; text-align:left; white-space:pre; overflow:hidden"><code class="nohighlight" style="font-size:inherit; line-height:inherit; max-height:none">class SimplePLE(nn.Module):
+<pre class="code" style="font-size:13.5px; line-height:1.34; margin:0; text-align:left; white-space:pre; overflow:hidden"><code class="language-python" data-noescape style="font-size:inherit; line-height:inherit; max-height:none; padding:10px 14px">class SimplePLE(nn.Module):
     def __init__(self, vocab_size, num_layers, hidden_size, ple_dim):
         super().__init__()
         self.num_layers = num_layers
@@ -606,13 +605,12 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 ## One Token's PLE Vectors
 
 <div class="rows">
-<p class="lead">The table row and the projected embedding are added, scaled by 0.71, and cut into one row per layer.</p>
-<div class="eq">$$\texttt{ple} = 2^{-1/2}\,\big(E[t] + W_{\rm proj}\,e\big)$$</div>
-<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-ple-build.png" alt="Our trace of the Fig. 7 code for one token at toy sizes, one row per value: the token id t; ple_lookup gives row t of the table, 12 cells in four groups of 3; token_embeds, 5 cells; ple_proj of it, 12 cells; their sum, 12 cells; the sum times 0.71, 12 cells; view turns the 12 numbers into a grid of 4 layers by 3, and the row for layer 3, outlined, goes to block 3 as ple_l" style="max-height:285px"></div>
+<p class="lead">The table row and the projected embedding are added, scaled by 0.71, and cut into one row per layer: $\texttt{ple} = 2^{-1/2}\big(E[t] + W_{\rm proj}\,e\big)$.</p>
+<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-ple-build.png" alt="Our trace of the Fig. 7 code for one token at toy sizes, one row per value: the token id t; ple_lookup gives row t of the table, 12 cells in four groups of 3; token_embeds, 5 cells; ple_proj of it, 12 cells; their sum, 12 cells; the sum times 0.71, 12 cells; view turns the 12 numbers into a grid of 4 layers by 3, and the row for layer 3, outlined, goes to block 3 as ple_l" style="max-height:320px"></div>
 <p class="plain">$t$: the token id. $E$: the <code>ple_lookup</code> table, one row per id. $e$: the token's embedding. $W_{\rm proj}$: <code>ple_proj</code>. After the view, a batch is <code>[batch_size, seq_len, num_layers, ple_dim]</code>.</p>
 </div>
 
-<p class="footnote">Raschka 2026, Fig. 7 code; trace ours at toy sizes (the figure has 35 layers), layers counted from 1, shades made up, bias of <code>ple_proj</code> left out. The page gives no reason for $2^{-1/2}$; ours: for independent parts of equal spread the sum is $\sqrt 2$ times as spread, and $2^{-1/2} \approx 0.71$ undoes that</p>
+<p class="footnote">Raschka 2026, Fig. 7 code; trace ours, layers counted from 1, shades made up, bias of <code>ple_proj</code> left out. The page gives no reason for $2^{-1/2}$; ours: for independent parts of equal spread the sum is $\sqrt 2$ times as spread, and $2^{-1/2} \approx 0.71$ undoes that</p>
 
 ---
 
@@ -847,7 +845,7 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 
 <div class="cols" style="grid-template-columns: 7fr 3fr">
 <div class="text">
-<pre class="code" style="font-size:14px; line-height:1.36; background:#f4f4f4; padding:12px 14px; margin:0; text-align:left; white-space:pre; overflow:hidden"><code class="nohighlight" style="font-size:inherit; line-height:inherit; max-height:none">def block_attn_res(blocks, partial_block, proj, norm):
+<pre class="code" style="font-size:14px; line-height:1.36; margin:0; text-align:left; white-space:pre; overflow:hidden"><code class="language-python" data-noescape style="font-size:inherit; line-height:inherit; max-height:none; padding:10px 14px">def block_attn_res(blocks, partial_block, proj, norm):
     V = torch.stack(blocks + [partial_block])  # [N+1, B, T, D]
     K = norm(V)
     logits = torch.einsum('d, n b t d -> n b t', proj.weight.squeeze(), K)
@@ -1216,7 +1214,7 @@ def forward(self, blocks, hidden_states):
 
 <div class="cols" style="grid-template-columns: 7fr 3fr">
 <div class="text">
-<pre class="code" style="font-size:14px; line-height:1.36; background:#f4f4f4; padding:12px 14px; margin:0; text-align:left; white-space:pre; overflow:hidden"><code class="nohighlight" style="font-size:inherit; line-height:inherit; max-height:none"># x: the layer input after its RMSNorm, [B, T, d_model]
+<pre class="code" style="font-size:14px; line-height:1.36; margin:0; text-align:left; white-space:pre; overflow:hidden"><code class="language-python" data-noescape style="font-size:inherit; line-height:inherit; max-height:none; padding:10px 14px"># x: the layer input after its RMSNorm, [B, T, d_model]
 q, gate = torch.chunk(
     self.q_proj(x).view(B, T, -1, self.head_dim * 2), 2, dim=-1)
 gate = gate.reshape(B, T, -1)        # [B, T, heads * head_dim]

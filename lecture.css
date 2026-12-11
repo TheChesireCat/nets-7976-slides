@@ -404,3 +404,7 @@
 .reveal .frame .adv i { position:absolute; top:2px; height:10px; }
 .reveal .frame .adv i.pos { left:56px; background:#257de0; }
 .reveal .frame .adv i.neg { right:55px; background:#f47230; }
+
+/* Syntax-highlighted code (reveal's Monokai theme, <code class="language-python">): the theme's comment grey is faint
+   on its dark background, so comments get a lighter grey that still reads on a projector */
+.reveal pre code.hljs .hljs-comment { color: #b3ae98; }
