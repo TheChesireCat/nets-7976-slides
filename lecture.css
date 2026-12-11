@@ -408,3 +408,9 @@
 /* Syntax-highlighted code (reveal's Monokai theme, <code class="language-python">): the theme's comment grey is faint
    on its dark background, so comments get a lighter grey that still reads on a projector */
 .reveal pre code.hljs .hljs-comment { color: #b3ae98; }
+
+/* Summary slide: numbered points in two columns (Final Week, PLE). */
+.reveal .frame ol.sum { margin: 0; padding-left: 1.35em; font-size: 19px; line-height: 1.32; text-align: left; }
+.reveal .frame ol.sum li { margin: 0 0 11px 0; }
+.reveal .frame .points > ol.sum { align-self: start; }
+.reveal .frame ol.sum li::marker { font-weight: 700; }

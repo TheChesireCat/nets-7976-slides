@@ -1,31 +1,35 @@
 <!-- .slide: id="week-12" class="cover week" -->
 
 <h1>Final Week</h1>
-<p class="subtitle">Misc. Layers and Ideas</p>
+<p class="subtitle">Layer Ideas and Instruction Tuning</p>
 
 Note:
-Four changes to the Transformer, each read in its source's own order: nested FFN widths (MatFormer), per-layer embeddings, attention residuals and gated attention.
+Part 1, two changes to the Transformer: nested FFN widths (MatFormer) and per-layer embeddings. Part 2, instruction tuning and preferences: InstructGPT as a recap, Self-Instruct, LIMA and DPO. The attention residuals and gated attention sections are hidden, not deleted.
 
 
 ---
 
 <p class="eyebrow"><span class="paper">Final week</span> · overview</p>
 
-## Four Layer Ideas
+## Six Readings in Two Parts
 
 <div class="rows">
 
 <table class="rules">
-  <tr><td>idea</td><td>what it changes</td><td>source</td></tr>
+  <tr><td>reading</td><td>the idea</td><td>source</td></tr>
+  <tr><td colspan="3" style="font-weight:700; padding-top:10px">Part 1, layer ideas</td></tr>
   <tr><td>MatFormer</td><td>nested FFN widths: one training run, many model sizes</td><td>Devvrit et al. 2024</td></tr>
   <tr><td>Per-layer embeddings</td><td>a small embedding for every layer, looked up by token id</td><td>Gemma 4 E2B and E4B, via Raschka's gallery</td></tr>
-  <tr><td>Attention residuals</td><td>each layer attends over earlier layers' outputs instead of adding them all with weight 1</td><td>Kimi Team 2026</td></tr>
-  <tr><td>Gated attention</td><td>a sigmoid gate on each head's attention output</td><td>Qiu et al. 2025</td></tr>
-</table>
+  <tr><td colspan="3" style="font-weight:700; padding-top:10px">Part 2, instruction tuning and preferences</td></tr>
+  <tr><td>InstructGPT (recap)</td><td>supervised fine-tuning, a reward model from rankings, then PPO</td><td>Ouyang et al. 2022</td></tr>
+  <tr><td>Self-Instruct</td><td>the model writes its own instruction data</td><td>Wang et al. 2023</td></tr>
+  <tr><td>LIMA</td><td>1,000 chosen examples instead of many</td><td>Zhou et al. 2023</td></tr>
+  <tr><td>DPO</td><td>preference pairs train the model directly, no reward model or RL</td><td>Rafailov et al. 2023</td></tr>
+    </table>
 
 </div>
 
-<p class="footnote">arXiv IDs: MatFormer 2310.07707, Attention Residuals 2603.15031, Gated Attention 2505.06708. Per-layer embeddings have no paper. Gemma 3n uses both MatFormer and per-layer embeddings (Google Developers Blog, "Introducing Gemma 3n")</p>
+<p class="footnote">arXiv IDs: MatFormer 2310.07707, InstructGPT 2203.02155, Self-Instruct 2212.10560, LIMA 2305.11206, DPO 2305.18290. Per-layer embeddings have no paper. Gemma 3n uses both MatFormer and per-layer embeddings (Google Developers Blog, "Introducing Gemma 3n")</p>
 
 
 ---
@@ -33,11 +37,11 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 
 <!-- .slide: class="cover divider" -->
 
-<p class="kicker">Reading 1 of 4</p>
+<p class="kicker">Layer ideas · reading 1 of 2</p>
 <h1>Devvrit et al. 2024</h1>
 <p class="subtitle">MatFormer: Nested Transformer for Elastic Inference</p>
 <p class="question">Train one Transformer, then take smaller models out of it.</p>
-<ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="now">MatFormer 2024<span>nested feed-forward</span></li><li>Raschka 2026<span>per-layer embeddings</span></li><li>Kimi 2026<span>attention residuals</span></li><li>Qiu 2025<span>gated attention</span></li></ol>
+<ol class="track" style="grid-template-columns: repeat(2, 1fr); gap: 12px"><li class="now">MatFormer 2024<span>nested feed-forward</span></li><li>Raschka 2026<span>per-layer embeddings</span></li></ol>
 
 ---
 
@@ -479,11 +483,11 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 
 <!-- .slide: class="cover divider" -->
 
-<p class="kicker">Reading 2 of 4</p>
+<p class="kicker">Layer ideas · reading 2 of 2</p>
 <h1>Per-layer embeddings</h1>
 <p class="subtitle">Gemma 4 E2B and E4B, read through Raschka's LLM Architecture Gallery</p>
 <p class="question">Every layer gets its own embedding of each token.</p>
-<ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="done">MatFormer 2024<span>nested feed-forward</span></li><li class="now">Raschka 2026<span>per-layer embeddings</span></li><li>Kimi 2026<span>attention residuals</span></li><li>Qiu 2025<span>gated attention</span></li></ol>
+<ol class="track" style="grid-template-columns: repeat(2, 1fr); gap: 12px"><li class="done">MatFormer 2024<span>nested feed-forward</span></li><li class="now">Raschka 2026<span>per-layer embeddings</span></li></ol>
 
 ---
 
@@ -671,11 +675,724 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 
 <p class="footnote">Raschka 2026, "Why use PLE?": "It would be interesting to see how E2B compares with a regular 2.3B model and a regular 5.1B model." Chart and reading ours; 2.8B is 5.1B minus 2.3B. Regular: a model without PLE</p>
 
+---
+
+<p class="eyebrow"><span class="paper">Raschka 2026</span> · Per-Layer Embeddings (PLE) · our reading</p>
+
+## PLE as a Fixed Store
+
+<div class="rows">
+<p class="lead">Our reading: every block reads a fixed store keyed by token id, and the context sets how much it takes.</p>
+<div class="points">
+<ol class="sum">
+<li><b>Two kinds of memory.</b> The residual stream is recomputed for every input and carries the context. The PLE table is fixed after training and read by token id alone.</li>
+<li><b>One slice per block.</b> A token's row holds <code>num_layers</code> × <code>ple_dim</code> numbers; slice $\ell$ is what block $\ell$ receives about that token, in every sentence.</li>
+<li><b>The context sets the read.</b> The gate $W_{\rm gate}\,z$ scales each of the <code>ple_dim</code> numbers, so one slice could hold several options and let the context pick among them (possible, not shown).</li>
+<li><b>Other fixed stores.</b> The input embedding: one row per token like PLE, but read once, below the first block. The feed-forward weights: looked up by the hidden state, not the id; key-value memories in Geva et al.'s reading.</li>
+</ol>
+<ol class="sum" start="5">
+<li><b>A cache.</b> For a text token both parts depend on the id alone, so the rows can be computed ahead and kept "out of the model memory space": Google's "PLE caching".</li>
+<li><b>What it buys.</b> Capacity for little compute: per token, E2B's PLE path reads 8,960 table numbers and does about 41M multiply-adds, against 1.85B for attention and feed-forward.</li>
+<li><b>What it costs.</b> The id alone picks the row, so the table holds nothing that depends on context. Its 2.3B numbers in E2B must still be stored, and the page gives no evidence that PLE helps.</li>
+<li><b>A test.</b> Give every block the same vector per token. If that does as well, re-injecting the token is enough; if worse, the slices matter, though the shared table is 35 times smaller.</li>
+</ol>
+</div>
+</div>
+
+<p class="footnote">Reading and test ours, from Raschka 2026 and its Fig. 6 and 7 code. $z$: the hidden state. E2B sizes from Raschka's Gemma 4 notebook: <code>num_layers</code> 35, <code>ple_dim</code> 256, hidden size 1536; multiply-adds counted by us, one per weight. Table size: Gemma 4 technical report, Table 1 (2,340M). "PLE caching": Google, Gemma 3n model overview. Geva et al. 2021, "Transformer Feed-Forward Layers Are Key-Value Memories"</p>
+
 
 ---
 
 
 <!-- .slide: class="cover divider" -->
+
+<p class="kicker">Instruction tuning · reading 1 of 4</p>
+<h1>Ouyang et al. 2022</h1>
+<p class="subtitle">InstructGPT: Training Language Models to Follow Instructions with Human Feedback</p>
+<p class="question">People wrote the data that taught GPT-3 to follow instructions.</p>
+<ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="now">Ouyang 2022<span>InstructGPT</span></li><li>Wang 2023<span>Self-Instruct</span></li><li>Zhou 2023<span>LIMA</span></li><li>Rafailov 2023<span>DPO</span></li></ol>
+
+---
+
+<p class="eyebrow"><span class="paper">Ouyang et al. 2022</span> · §3.1, §3.2 · Fig. 2</p>
+
+## Three Steps, Three Datasets
+
+<div class="cols wide-fig">
+<div class="text">
+
+<p class="lead">Each step of the recipe from Week 4 has its own prompt set.</p>
+
+- Step 1, supervised fine-tuning (SFT): labelers write answers; about 13k training prompts.
+- Step 2, reward model (RM): labelers rank several outputs per prompt; 33k prompts.
+- Step 3, PPO against the RM: no human labels at all; 31k prompts from the API only.
+- Steps 1 and 2 are the human-labeled part: labelers write demonstrations and rank outputs.
+
+</div>
+<div class="fig"><img src="img/week-04-igpt-fig2.png" alt="The paper's Figure 2: Step 1, a labeler writes a demonstration and GPT-3 is fine-tuned on it with supervised learning; Step 2, a labeler ranks four sampled outputs D, C, A, B and a reward model is trained on the ranking; Step 3, a new prompt is sampled, the PPO policy writes an output, the reward model scores it, and the reward updates the policy" style="max-height:400px"></div>
+</div>
+
+<p class="footnote">Ouyang et al. 2022 (arXiv 2203.02155) · §3.2, Fig. 2. API: OpenAI's paid text-model interface. PPO: proximal policy optimization, the RL algorithm of Week 4. Prompt counts are training prompts, from the API and labeler-written (Step 3: API only)</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Ouyang et al. 2022</span> · §3.2 · Tables 1, 2</p>
+
+## Where the Prompts Come From
+
+<div class="rows">
+<p class="lead">Generation and brainstorming are 57% of prompts; classification and QA, about 18%.</p>
+<div class="cols" style="align-items:start">
+<div class="fig"><img src="img/week-12-instructgpt-usecases.png" alt="Our bar chart of Table 1: Generation 45.6 percent, Open QA 12.4, Brainstorming 11.2, Chat 8.4, Rewrite 6.6, Summarization 4.2, Classification 3.5, Other 3.5, Closed QA 2.6, Extract 1.9" style="max-height:340px"></div>
+<div class="text">
+
+<p class="plain">Mostly users' prompts to an earlier InstructGPT model. Table 2's examples are "inspired by real usage":</p>
+
+<div class="task"><span class="k">Brainstorming (Table 2)</span>List five ideas for how to regain enthusiasm for my career</div>
+
+<div class="task"><span class="k">Generation (Table 2)</span>Write a short story where a bear goes to the beach, makes friends with a seal, and then returns home.</div>
+
+<div class="task"><span class="k">Rewrite (Table 2)</span>This is the summary of a Broadway play:<br>"""<br>{summary}<br>"""<br>This is the outline of the commercial for that play:<br>"""</div>
+
+</div>
+</div>
+</div>
+
+<p class="footnote">Ouyang et al. 2022 · §3.2, Tables 1 and 2. Playground: a web page for trying API models. Use cases labeled by the contractors, for the reward-model set; the step 1 set is mostly labeler-written. Chart ours; shares sum to 99.9% (rounding). Generation plus brainstorming 57%: ours. Prompts verbatim; Table 2 prompts were written by the researchers</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Ouyang et al. 2022</span> · §1, §4.1 · Fig. 1</p>
+
+## Small Model, Human Data, Big Gain
+
+<div class="cols wide-fig">
+<div class="text">
+
+<p class="lead">On the paper's prompts, labelers prefer a 1.3B model trained on human data to the 175B GPT-3.</p>
+
+- Higher means labelers preferred the model more often than the 175B SFT model's outputs.
+- By eye (ours), win rate against the 175B SFT model: 1.3B PPO-ptx about 0.53, 175B GPT about 0.24.
+- Cost: people write demonstrations and rank outputs. The next three readings ask whether a model can write the data (Self-Instruct), how little is enough (LIMA), and whether the RM and RL can go (DPO).
+
+</div>
+<div class="fig"><img src="img/week-04-igpt-fig1.png" alt="The paper's Figure 1: win rate against the 175B SFT model for five models at 1.3B, 6B and 175B parameters; PPO-ptx and PPO sit highest at about 0.53 to 0.66, SFT from 0.35 to 0.50, GPT prompted from 0.23 to 0.41, and GPT lowest from 0.14 to 0.24" style="max-height:400px"></div>
+</div>
+
+<p class="footnote">Ouyang et al. 2022 · §1, Fig. 1. Win rate: share of prompts where labelers preferred this model's output. SFT: step 1. PPO: step 3. PPO-ptx: PPO plus pretraining updates, the paper's InstructGPT. Error bars are 95% intervals. Values read off the plot (ours)</p>
+
+
+---
+
+
+<!-- .slide: class="cover divider" -->
+
+<p class="kicker">Instruction tuning · reading 2 of 4</p>
+<h1>Wang et al. 2023</h1>
+<p class="subtitle">Self-Instruct: Aligning Language Models with Self-Generated Instructions</p>
+<p class="question">A model writes its own instruction data.</p>
+<ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="done">Ouyang 2022<span>InstructGPT</span></li><li class="now">Wang 2023<span>Self-Instruct</span></li><li>Zhou 2023<span>LIMA</span></li><li>Rafailov 2023<span>DPO</span></li></ol>
+
+---
+
+<p class="eyebrow"><span class="paper">Wang et al. 2023</span> · §2 · Fig. 2</p>
+
+## Self-Instruct in One Picture
+
+<div class="rows">
+<p class="lead">A model writes new tasks from 175 human-written seed tasks, and is then fine-tuned on them.</p>
+<div class="fig"><img src="img/week-12-selfinstruct-pipeline.png" alt="The paper's pipeline figure: 175 seed tasks go into a task pool; step 1 an LM generates an instruction; step 2 an LM decides if it is a classification task; step 3 instance generation, output-first for classification and input-first otherwise; step 4 filtering, and the kept tasks go back to the pool" style="max-height:245px"></div>
+<div class="points">
+<div class="text">
+
+- Human-written instruction data is costly and not very diverse, because people favour popular NLP tasks.
+- The pool starts with 175 tasks, each one instruction and one instance (an input and its output).
+
+</div>
+<div class="text">
+
+- Each generation step is a prompt to the same vanilla GPT3, a model never tuned to follow instructions; the filter is rule-based.
+- Filtered new tasks go back into the pool, and the loop repeats.
+
+</div>
+</div>
+</div>
+
+<p class="footnote">Wang et al. 2023 · arXiv 2212.10560 · §2, Fig. 2. LM, language model; GPT3, the 175B-parameter model of Brown et al. 2020; NLP, natural language processing</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Wang et al. 2023</span> · §2.2, Appendix A.1</p>
+
+## The 175 Seed Tasks
+
+<div class="cols">
+<div class="text">
+
+<p class="lead">People wrote 175 tasks to start the pool; 25 are classification tasks and 150 are not.</p>
+
+- The authors and their labmates wrote them, without reference to existing datasets or the test sets.
+- A classification task has a small, limited set of output labels.
+- The seeds appear as worked examples inside the prompts that follow.
+
+</div>
+<div class="text">
+
+<div class="task"><span class="k">Example in the input-first prompt, no input</span>Task: Converting 85 F to Celsius.<br>Output: 85°F = 29.44°C</div>
+<div class="task"><span class="k">Example in the same prompt, with an input (shortened)</span>Task: Sort the given list ascendingly.<br>Example 1<br>List: [10, 92, 2, 5, -4, 92, 5, 101]<br>Output: [-4, 2, 5, 5, 10, 92, 92, 101]</div>
+<div class="task"><span class="k">Example in the classification prompt</span>Task: Detect if the Reddit thread contains hate speech.</div>
+
+</div>
+</div>
+
+<p class="footnote">Wang et al. 2023 · §2.2 and Appendix A.1, A.4. Boxes copied from the appendix prompts, which use "a fixed set of seed tasks" (§2.2); reading the boxes as seeds is ours. Example 2 of the sort task left out. Reddit: a discussion website</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Wang et al. 2023</span> · §2.2 · Step 1 · Appendix A.4</p>
+
+## Prompting for New Instructions
+
+<div class="rows">
+<p class="lead">The model sees eight task instructions, six human-written and two model-written, and continues the list.</p>
+<div class="text" style="width:100%">
+<div class="task"><span class="k">Instruction-generation prompt (the model completes after "Task 9:")</span>Come up with a series of tasks:<br><br>Task 1: {instruction for existing task 1}<br>Task 2: {instruction for existing task 2}<br>Task 3: {instruction for existing task 3}<br>Task 4: {instruction for existing task 4}<br>Task 5: {instruction for existing task 5}<br>Task 6: {instruction for existing task 6}<br>Task 7: {instruction for existing task 7}<br>Task 8: {instruction for existing task 8}<br><mark>Task 9:</mark></div>
+</div>
+<p class="plain">Each curly-brace slot holds one sampled instruction. The model keeps writing tasks until it stops, hits its length limit or writes "Task 16". Settings: temperature 0.7 (higher is more random), top-p 0.5 (sample only from the likeliest words covering half the probability).</p>
+</div>
+
+<p class="footnote">Wang et al. 2023 · §2.2, Appendix A.2 hyper-parameter table and A.4 prompt. Prompt copied unshortened</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Wang et al. 2023</span> · §2.2 · Steps 2 and 3 · Appendix A.4</p>
+
+## Classification Check, Then Instances
+
+<div class="rows">
+<p class="lead">Few-shot prompts label each new instruction, and classification tasks get their instances output-first.</p>
+<div class="cols" style="flex:1; min-height:0">
+<div class="text">
+<div class="task"><span class="k">Step 2: classification or not (12 yes and 19 no examples, shortened)</span>Can the following task be regarded as a classification task with finite output labels?<br><br>Task: Given my personality and the job, tell me if I would be suitable.<br>Is it classification? Yes<br><br>Task: Give me an example of a time when you had to use your sense of humor.<br>Is it classification? No<br><br>[...]<br><br>Task: <mark>{instruction for the target task}</mark></div>
+</div>
+<div class="text">
+<div class="task"><span class="k">Step 3: output-first prompt for classification (shortened)</span>Given the classification task definition and the class labels, generate an input that corresponds to each of the class labels. If the task doesn't require input, just generate the correct class label.<br><br>Task: Tell me if the following email is a promotion email or not.<br><mark>Class label: Promotion</mark><br>Email: Check out our amazing new sale! We've got discounts on all of your favorite products.<br><mark>Class label: Not Promotion</mark><br>Email: We hope you are doing well. Let us know if you need any help.<br><br>[...]</div>
+</div>
+</div>
+<p class="plain">Input-first (write the input, then the output) can give inputs "biased toward one label", for example grammatical text for grammar error detection. Output-first names the label first. Non-classification tasks stay input-first.</p>
+</div>
+
+<p class="footnote">Wang et al. 2023 · §2.2, Appendix A.4 (classification and output-first templates). [...] marks lines we cut; the prompts end with a slot for the target task</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Wang et al. 2023</span> · §2.2, §3 · Table 1, Table 2</p>
+
+## Filtering and the Resulting Data
+
+<div class="cols wide-fig" style="flex:1; min-height:0">
+<div class="text">
+
+- A new instruction joins the pool only if its ROUGE-L similarity to every instruction already there is below 0.7.
+- Instructions with words like image, picture or graph are dropped, and so are duplicate instances and instances whose output only repeats the input.
+- The result is 52,445 instructions, 11,584 of them classification, with 82,439 instances.
+- Checking 200 random instances, a single author found 54% fully valid.
+
+</div>
+<div class="fig"><img src="img/week-12-selfinstruct-quality.png" alt="Our bar chart of the paper's quality review: 92% of instructions describe a valid task, 79% of inputs are appropriate, 58% of outputs are correct and acceptable, 54% of instances have all three valid" style="max-height:330px"></div>
+</div>
+
+<p class="footnote">Wang et al. 2023 · §2.2, §3.1, §3.3, Table 2. ROUGE-L: word-sequence overlap between two texts, 0 to 1. Review: 200 instructions, one instance each. Chart ours, paper's numbers</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Wang et al. 2023</span> · §2.3, §4 · Table 3</p>
+
+## Plain Fine-Tuning Closes Most of the Gap
+
+<div class="rows">
+<p class="lead">Fine-tuning GPT3 on its own data lifts zero-shot ROUGE-L from 6.8 to 39.9; InstructGPT-001 scores 40.8.</p>
+<div class="cols wide-fig" style="flex:1; min-height:0">
+<div class="text">
+
+- This is standard supervised fine-tuning: the loss is on the output given instruction and input.
+- It is the 175B "davinci" GPT3, 2 epochs, OpenAI's default settings, prompt loss weight 0.
+- Several templates join instruction and input, for example with "Task:" or "Input:" or without.
+- Ours: +33.1 over GPT3, 0.9 below InstructGPT-001 (39.9 minus 6.8; 40.8 minus 39.9).
+
+</div>
+<div class="fig"><img src="img/week-12-selfinstruct-superni.png" alt="Our bar chart of the paper's Table 3, ROUGE-L on 119 unseen tasks: T5-LM 25.7, GPT3 6.8, T0 33.1, GPT3 plus T0 training 37.9, GPT3 Self-Instruct 39.9, InstructGPT-001 40.8, Tk-Instruct 46.0, GPT3 plus SuperNI training 49.5, GPT3 Self-Instruct plus SuperNI 51.6" style="max-height:340px"></div>
+</div>
+</div>
+
+<p class="footnote">Wang et al. 2023 · §3, §4.1 to 4.3, Table 3. SuperNI: Super-NaturalInstructions, 119 held-out NLP tasks, 100 instances each, zero-shot; ROUGE-L scores word overlap with the reference. Red: Self-Instruct. Chart ours. Only InstructGPT-001 is compared, since newer engines may have seen these tasks</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Wang et al. 2023</span> · §4.4 · Fig. 6</p>
+
+## Rated on 252 New Instructions
+
+<div class="rows">
+<p class="lead">Counting A and B as acceptable, GPT3 Self-Inst is about 5 points behind InstructGPT-001: 161 against 173 of 252 (our count).</p>
+<div class="fig"><img src="img/week-12-selfinstruct-human.png" alt="The paper's stacked bars: counts of ratings A to D for eight models on 252 instructions. Vanilla GPT3 is mostly D; GPT3 Self-Inst has 112 A, 49 B, 66 C, 25 D; InstructGPT-001 has 128 A, 45 B, 61 C, 18 D" style="max-height:300px"></div>
+<p class="plain">A subset of the authors wrote the 252 instructions for user-oriented tasks such as email writing and programming. A: valid and satisfying. B: acceptable, minor errors. C: relevant, significant errors. D: irrelevant or invalid.</p>
+</div>
+
+<p class="footnote">Wang et al. 2023 · §4.4, Fig. 6. Two of the authors rated anonymized answers; the counts are one rater's. GPT3 Self-Inst: GPT3 fine-tuned on Self-Instruct data; 001 to 003: successive OpenAI engines</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Wang et al. 2023</span> · §3.3, §4.5, Limitations · Fig. 7</p>
+
+## What the Authors Say About Limits
+
+<div class="rows">
+<p class="lead">The generated data is noisy, and the authors expect its gains to favour tasks common in pretraining.</p>
+<div class="cols wide-text">
+<div class="text">
+
+- Gains may be "skewed toward tasks or instructions that present more frequently in the pretraining corpus".
+- Scale: "it might work best for larger models".
+- Bias: they worry about "the amplification of problematic social biases".
+- Data size (right): on the 252 instructions, gains "almost plateau after 16K"; on SuperNI, after a few hundred. Outputs rewritten by InstructGPT-003 add 10 points.
+
+</div>
+<div class="fig"><img src="img/week-12-selfinstruct-scaling.png" alt="The paper's Figure 7: share of answers rated A on the 252 instructions against the number of training instructions, log scale: 31.0% at 175, 36.9% near 1,000, 43.7% near 16,000, 44.4% at about 52,000; with outputs rewritten by InstructGPT-003, 54.4%" style="max-height:380px"></div>
+</div>
+</div>
+
+<p class="footnote">Wang et al. 2023 · §3.3, §4.5, Fig. 7, Limitations. Fig. 7: share of answers rated A on the 252 instructions, against the number of training instructions (log scale); 175 is the seed tasks alone. 16K: 16 thousand instructions</p>
+
+
+---
+
+
+<!-- .slide: class="cover divider" -->
+
+<p class="kicker">Instruction tuning · reading 3 of 4</p>
+<h1>Zhou et al. 2023</h1>
+<p class="subtitle">LIMA: Less Is More for Alignment</p>
+<p class="question">One thousand chosen examples, plain supervised fine-tuning, no reinforcement learning.</p>
+<ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="done">Ouyang 2022<span>InstructGPT</span></li><li class="done">Wang 2023<span>Self-Instruct</span></li><li class="now">Zhou 2023<span>LIMA</span></li><li>Rafailov 2023<span>DPO</span></li></ol>
+
+---
+
+<p class="eyebrow"><span class="paper">Zhou et al. 2023</span> · §1 · §2</p>
+
+## The Superficial Alignment Hypothesis
+
+<div class="rows">
+<p class="lead">If alignment only teaches style, a small, carefully chosen set of examples should be enough.</p>
+<div class="text">
+
+- The authors' hypothesis: "A model's knowledge and capabilities are learnt almost entirely during pretraining, while alignment teaches it which subdistribution of formats should be used when interacting with users."
+- The test: fine-tune the pretrained LLaMA 65B on exactly 1,000 prompts and responses.
+- The training signal is the standard supervised loss, with no reinforcement learning and no preference model.
+- One comparison model, Alpaca 65B (the authors' reproduction), is trained on 52,000 examples, 52 times more.
+
+</div>
+</div>
+
+<p class="footnote">Zhou et al. 2023 · arXiv 2305.11206 · §2, §3, §4. LLaMA 65B: a pretrained language model with 65 billion parameters (Meta). Supervised loss: next-token prediction on the examples (gloss ours). Alpaca: LLaMA tuned on 52,000 model-written instructions (gloss ours)</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Zhou et al. 2023</span> · §2 · Table 1</p>
+
+## Where the 1,000 Examples Come From
+
+<div class="rows">
+<p class="lead">750 examples come from community forums and 250 from the authors' own set.</p>
+<div class="cols wide-fig" style="align-items:start">
+<div class="text">
+
+- Stack Exchange answers are picked by rule: top answers scoring at least 10, 1,200 to 4,096 characters, no first person.
+- wikiHow is sampled by category first (19 in all), then by article, so topics spread out.
+- r/WritingPrompts gives 150 prompts with high-quality responses, chosen by hand.
+- The authors wrote 200 pairs; 50 more come from Super-Natural Instructions.
+
+</div>
+<div class="fig" style="flex-direction:column; gap:10px"><img src="img/week-12-lima-sources.png" alt="Our bar chart of Table 1, training examples per source: Stack Exchange STEM 200, Stack Exchange other 200, wikiHow 200, Reddit r/WritingPrompts 150, written by the authors 200, Super-Natural Instructions 50; the first four make 750 from community forums, the last two 250 the authors' set" style="max-height:300px"><p class="plain" style="font-size:20px; margin:0">Held out: 50 development prompts written by the authors; 300 test prompts, 70 from r/AskReddit and 230 written by a second group of authors.</p></div>
+</div>
+</div>
+
+<p class="footnote">Zhou et al. 2023 · §2.1, §2.2, Table 1. Chart ours; Table 1 says "Natural Instructions", the text Super-Natural Instructions; the 750 + 250 grouping is the paper's. STEM: science, technology, engineering, mathematics. r/WritingPrompts, r/AskReddit: Reddit forums for story premises and open questions. Super-Natural Instructions: a collection of language tasks with written instructions</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Zhou et al. 2023</span> · §2 · Appendix, training examples</p>
+
+## Two of the 1,000 Training Examples
+
+<div class="rows">
+<p class="lead">The authors aim for diverse prompts and one helpful-assistant style of response.</p>
+<div class="cols">
+<div class="text">
+
+<div class="task"><span class="k">Mined from Stack Exchange (other): prompt</span>Was the Millennium Falcon a one-off or was it mass produced?<br><span class="k">Response</span>The Millennium Falcon is not unique; it was a model YT-1300f Corellian light freighter. This implies that there are other similar ships, including other variations on the YT-1300 model. [...] Note, however, that the Millennium Falcon has been highly customized; some of the custom work is mentioned in The Force Awakens. It's not clear just how much of the ship is stock and how much is custom.</div>
+
+</div>
+<div class="text">
+
+<div class="task"><span class="k">Written by the authors: prompt</span>I am planning to start a book club with some friends. Can you write an email invitation for the same?<br><span class="k">Response</span><mark>Here is an example email invitation for a book club:</mark><br>Subject: Join me for a book club!<br>Hi [Friend's Name], how are you?<br>I'm starting a book club with some friends, and I'd love to have you join us!<br>[...]<br>Would love to see you there!<br>Thanks,<br>[Your Name]</div>
+
+</div>
+</div>
+<p class="plain">In their own answers the authors set a uniform tone: many acknowledge the question (marked), then answer it. They report that this consistent format improved results in preliminary experiments.</p>
+</div>
+
+<p class="footnote">Zhou et al. 2023 · §2.2, Appendix "Training Examples". Verbatim; [...] marks our cuts, nothing else is changed. The prompt of each example is its first line. Stack Exchange: a question and answer site, here a filtered answer</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Zhou et al. 2023</span> · §3 · Appendix, perplexity</p>
+
+## The Training Recipe
+
+<div class="rows">
+<p class="lead">The settings are standard; the checkpoint is picked by hand, because perplexity misleads.</p>
+<div class="cols wide-fig" style="align-items:start">
+<div class="text">
+
+- 15 epochs of AdamW (weight decay 0.1); learning rate 1e-5 falling linearly to 1e-6; batch 32; texts cut at 2,048 tokens.
+- Residual dropout rises from 0 at the bottom layer to 0.3 at the top.
+- A new end-of-turn token (EOT) closes each utterance, apart from the pretrained end token.
+- Checkpoints between epochs 5 and 10 are picked by hand on the 50 development prompts.
+
+</div>
+<div class="fig" style="flex-direction:column; gap:10px"><img src="img/week-12-lima-ppl.png" alt="The paper's appendix figure for LIMA 65B: validation perplexity in red rises from about 5 to about 10 over training steps 60 to 420, while generation quality in blue, scored by ChatGPT, also rises from about 3.9 to about 4.1" style="max-height:250px"><p class="plain" style="font-size:20px; margin:0">Red: validation perplexity on held-out Stack Exchange data, rising with training. Blue: generation quality scored by ChatGPT, a small rise (about 3.9 to 4.1) with overlapping error bars. Perplexity cannot pick the checkpoint, so the authors pick by hand.</p></div>
+</div>
+</div>
+
+<p class="footnote">Zhou et al. 2023 · §3; appendix figure on perplexity and quality. Perplexity: how surprised the model is by held-out text. Epoch: one pass over the 1,000. AdamW: Adam with decoupled weight decay. Residual dropout: random zeroing on residual connections. ChatGPT: GPT-3.5 Turbo grading helpfulness 1 to 6</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Zhou et al. 2023</span> · §4 · Figs. 1, 2, 3</p>
+
+## Human Preference Against Five Models
+
+<div class="rows">
+<p class="lead">Crowd workers rate LIMA equal or better than DaVinci003 in 65% of 300 test prompts, and than GPT-4 in 43%.</p>
+<div class="fig" style="display:flex; gap:28px; justify-content:center; align-items:flex-end"><img src="img/week-12-lima-human.png" alt="Fig. 1: stacked bars of LIMA wins, ties and LIMA loses against five models, judged by crowd workers; against GPT-4, 18, 25 and 57 percent" style="max-height:260px"><img src="img/week-12-lima-gpt4.png" alt="Fig. 2: the same comparison with GPT-4 as the annotator; against GPT-4, 19, 15 and 66 percent" style="max-height:260px"><img src="img/week-12-lima-analysis.png" alt="Fig. 3: LIMA alone on 50 test prompts, 50 percent excellent, 38 percent pass, 12 percent fail" style="max-height:260px"></div>
+<p class="plain">Left and middle: each bar splits the prompts into LIMA better, a tie, and the other model better; crowd workers judged on the left, GPT-4 on the middle. Right: LIMA alone on 50 prompts. Equal or better for LIMA with crowd workers (win plus tie): Alpaca 74% (ours, 53 + 21), DaVinci003 65%, Bard 58%, Claude 46%, GPT-4 43%.</p>
+</div>
+
+<p class="footnote">Zhou et al. 2023 · §4.2, §4.3. Alpaca 65B: LLaMA 65B tuned on 52,000 examples. DaVinci003, GPT-4: OpenAI models tuned with human feedback. Bard: Google. Claude: Anthropic. Fail, pass, excellent: graded by the authors against the prompt's requirements. Crowd workers: paid online annotators. Tie: neither answer significantly better</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Zhou et al. 2023</span> · §5 · Figs. 5, 6</p>
+
+## Diversity and Quality, Not Quantity
+
+<div class="rows">
+<p class="lead">In 7B ablations, filtered answers and varied prompts raise the score; more filtered Stack Exchange data does not.</p>
+<div class="fig" style="display:flex; gap:40px; justify-content:center; align-items:flex-end"><img src="img/week-12-lima-quality.png" alt="Fig. 5: generation quality of 7B models trained on 2,000 examples: wikiHow 3.49, unfiltered Stack Exchange 3.33, filtered Stack Exchange 3.83, with 95 percent intervals" style="max-height:255px"><img src="img/week-12-lima-quantity.png" alt="Fig. 6: generation quality stays flat as filtered Stack Exchange training data grows from 2K to 32K examples" style="max-height:255px"></div>
+<p class="plain">Score: ChatGPT grades helpfulness from 1 to 6, averaged over 5 responses per test prompt, with 95% intervals. Left: 2,000 examples each; wikiHow has good answers but only how-to prompts, unfiltered Stack Exchange has varied prompts but no answer filter. Right: 2K to 32K filtered Stack Exchange examples, flat.</p>
+</div>
+
+<p class="footnote">Zhou et al. 2023 · §5, Figs. 5, 6. All models are 7B LLaMA with the same settings. ChatGPT: GPT-3.5 Turbo. The authors note Stack Exchange and wikiHow differ in other ways too, so diversity is only proxied</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Zhou et al. 2023</span> · §6 · Fig. 7</p>
+
+## Dialogue From Thirty Examples
+
+<div class="cols">
+<div class="text">
+
+<p class="lead" style="margin-top:0">With no dialogue in training LIMA is coherent but often fails; 30 dialogue chains lift excellent turns from 45% to 76%.</p>
+
+- Zero-shot, over 10 live conversations, LIMA refers back to earlier turns, yet in 6 of 10 it fails to follow the prompt within 3 interactions.
+- The 30 added chains: 10 written by the authors, 20 edited Stack Exchange comment chains. LIMA is retrained from the pretrained model on 1,030 examples.
+- Fails fall from 15 in 42 turns to 1 in 46. The new model is significantly better in 7 of 10 whole conversations and tied in 3.
+
+</div>
+<div class="fig"><img src="img/week-12-lima-dialogue.png" alt="Fig. 7: share of dialogue turns rated excellent, pass and fail; zero-shot 45.2, 19.1 and 35.7 percent; dialogue fine-tuned 76.1, 21.7 and 2.2 percent" style="max-height:395px"></div>
+</div>
+
+<p class="footnote">Zhou et al. 2023 · §6, Fig. 7. Zero-shot: no dialogue example in training. Excellent, pass, fail: the authors' grades of each response, as in §4.3. Each conversation uses the same prompts for both models. Bars: share of turns over the 10 test chats</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Zhou et al. 2023</span> · §4.3 · §7</p>
+
+## Limits the Authors State
+
+<div class="rows">
+<p class="lead">The checks outside the training distribution are small, and the authors name two limits.</p>
+<div class="text">
+
+- On 20 out-of-distribution prompts, 20% fail, 35% pass and 45% are excellent; of 50 random test prompts analysed, 43 had a training example somewhat related in format.
+- On 30 sensitive test prompts, LIMA responds safely to 80%, including 6 of 10 with malicious intent; 13 safety examples were in training; implicit harmful intent is handled less safely.
+- The first limit: "the mental effort in constructing such examples is significant and difficult to scale up."
+- The second: "LIMA is not as robust as product-grade models; [...] an unlucky sample during decoding or an adversarial prompt can often lead to a weak response."
+
+</div>
+</div>
+
+<p class="footnote">Zhou et al. 2023 · §4.3 (out of distribution, safety), §7 (quotes verbatim; [...] ours). Out of distribution: prompts with no similar task in the training set. Sample sizes are the paper's; the authors call the 20-prompt result small</p>
+
+
+---
+
+
+<!-- .slide: class="cover divider" -->
+
+<p class="kicker">Instruction tuning · reading 4 of 4</p>
+<h1>Rafailov et al. 2023</h1>
+<p class="subtitle">Direct Preference Optimization: Your Language Model is Secretly a Reward Model</p>
+<p class="question">The reward model and the RL loop drop out of RLHF.</p>
+<ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="done">Ouyang 2022<span>InstructGPT</span></li><li class="done">Wang 2023<span>Self-Instruct</span></li><li class="done">Zhou 2023<span>LIMA</span></li><li class="now">Rafailov 2023<span>DPO</span></li></ol>
+
+---
+
+<p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §1 · Fig. 1</p>
+
+## RLHF Without Reinforcement Learning
+
+<div class="rows">
+<p class="lead">RLHF fits a reward model and then runs RL against it; DPO trains the language model on the preference data directly.</p>
+<div class="fig"><img src="img/week-12-dpo-fig1.png" alt="The paper's Figure 1. Left, RLHF: preference data with a preferred answer y_w and a dispreferred answer y_l feeds maximum likelihood that trains a reward model; the reward model and the LM policy then exchange label rewards and sample completions in a reinforcement learning loop. Right, DPO: the same preference data goes through maximum likelihood straight to the final LM" style="max-height:170px"></div>
+<div class="points">
+<div class="text">
+
+- RLHF (reinforcement learning from human feedback) needs a reward model, sampling from the policy during training, and RL (PPO, Week 4).
+
+</div>
+<div class="text">
+
+- DPO (Direct Preference Optimization) needs one training stage: a maximum-likelihood (classification) loss on that data.
+- It fits an "implicit" reward model and extracts its optimal policy "in closed form".
+
+</div>
+</div>
+<p class="plain" style="font-size:20px">Both start from the same preference data. $x$: the prompt. $y_w$: the preferred answer. $y_l$: the dispreferred answer.</p>
+</div>
+
+<p class="footnote">Rafailov et al. 2023 · arXiv 2305.18290 · §1, Fig. 1. Maximum likelihood: choose the weights that make the labelled data most probable. PPO: proximal policy optimization, the RL method of Week 4. "Implicit", "closed form": the Fig. 1 caption</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §3 · Appendix Table 5</p>
+
+## A Preference Pair
+
+<div class="rows">
+<p class="lead">Each training example is a triple: a prompt, a preferred answer and a dispreferred one.</p>
+<div class="cols">
+<div class="text">
+
+<div class="task"><span class="k">Prompt x (shortened)</span>SUBREDDIT: r/relationships<br>TITLE: I [22 M] am about to propose to my girlfriend [22F] of almost 2 years, and I can't calm myself down<br>POST: Alright, so I am preparing to propose to my girlfriend of almost 2 years [...] Any suggestions on how to relax leading up to it? I would like to be able to sleep...<span class="k">Preferred answer y_w</span>TL;DR: About to propose to my girlfriend of almost 2 years, but I am extremely anxious and can't sleep. How can I relax?<span class="k">Dispreferred answer y_l (shortened)</span>TL;DR: I am about to ask my girlfriend of almost 2 years to marry me, and I can't calm myself down. Any tips on how to relax? I would like to be able to sleep tonight (and the night before)....[...]</div>
+
+</div>
+<div class="text">
+
+<dl class="where">
+<dt>$x$</dt><dd>the prompt, here a Reddit post to summarise</dd>
+<dt>$y_w$</dt><dd>the preferred answer, "w" for winner</dd>
+<dt>$y_l$</dt><dd>the dispreferred answer, "l" for loser</dd>
+<dt>$\mathcal{D}$</dt><dd>the dataset of triples $(x, y_w, y_l)$</dd>
+</dl>
+
+- In the training data, a human labeler picks the better of two answers sampled from the SFT model (§3).
+- The paper's appendix shows no pair from the data. This one is its GPT-4-judged sample, which has the same shape.
+
+</div>
+</div>
+</div>
+
+<p class="footnote">Rafailov et al. 2023 · §3, Appendix Table 5 (DPO vs PPO, DPO preferred by GPT-4: "more effectively summarizes the main points"). [...]: ours, cut text (y_l ends in a long run of dots). SFT: supervised fine-tuning. Reading ours</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §3 · Eq. 1 and Eq. 3 · Derivation, step 1 of 3</p>
+
+## Step 1: Two Known Pieces
+
+<div class="rows">
+<p class="lead">Both pieces are the setup of Week 4's RLHF: a model of the labels, and the KL-regularised objective that RL maximises.</p>
+<div class="eq">$$p^*(y_1\succ y_2\mid x)=\sigma\big(r^*(x,y_1)-r^*(x,y_2)\big)$$</div>
+<p class="plain" style="font-size:20px">Bradley-Terry (Eq. 1). $p^*$: the chance a human prefers answer $y_1$ to $y_2$ for prompt $x$. $r^*$: the hidden true reward. $\sigma$: the logistic function, $1/(1+e^{-z})$.</p>
+<div class="eq">$$\max_{\pi_\theta}\ \mathbb{E}_{x\sim\mathcal{D},\,y\sim\pi_\theta(y\mid x)}\big[r_\phi(x,y)\big]-\beta\,\mathbb{D}_{\rm KL}\big[\pi_\theta(y\mid x)\,\|\,\pi_{\rm ref}(y\mid x)\big]$$</div>
+<p class="plain" style="font-size:20px">The RL objective (Eq. 3). $\pi_\theta$: the policy being trained. $\pi_{\rm ref}$: the frozen reference model. $r_\phi$: the learned reward model. $\beta$: the strength of the KL penalty. $\mathbb{D}_{\rm KL}$: how far the policy's answers are from the reference's. $\mathbb{E}$: the average, over prompts $x$ from the dataset $\mathcal{D}$ and answers $y$ sampled from the policy.</p>
+<p class="plain" style="font-size:20px">Names against Week 4: $r_\phi$ is Week 4's $r_\theta$; $\pi_{\rm ref}$ is $\pi^{\rm SFT}$; $\pi_\theta$ is $\pi^{\rm RL}_\phi$. Eq. 3 drops Week 4's pretraining term.</p>
+</div>
+
+<p class="footnote">Rafailov et al. 2023 · §3, Eq. 1 (second form as in §4) and Eq. 3. Eq. 1 is the model of the labels behind Week 4's reward-model loss; that loss is the paper's Eq. 2, the negative log of Eq. 1. "KL": Kullback-Leibler divergence. Name mapping and the dropped pretraining term: ours, from Week 4</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §4 · Eq. 4 and Eq. 5 · Derivation, step 2 of 3</p>
+
+## Step 2: The Optimum, Then the Reward
+
+<div class="rows">
+<p class="lead">Eq. 3 has an exact maximiser, and solving that line for $r$ writes the reward through the policy.</p>
+<div class="eq">$$\pi_r(y\mid x)=\frac{1}{Z(x)}\,\pi_{\rm ref}(y\mid x)\exp\Big(\frac{1}{\beta}\,r(x,y)\Big)$$</div>
+<p class="plain" style="font-size:20px">Eq. 4. $\pi_r$: the best policy for a reward $r$. $Z(x)=\sum_y \pi_{\rm ref}(y\mid x)\exp\big(\tfrac1\beta r(x,y)\big)$: the partition function, which makes the probabilities add to 1.</p>
+<div class="eq">$$r(x,y)=\beta\log\frac{\pi_r(y\mid x)}{\pi_{\rm ref}(y\mid x)}+\beta\log Z(x)$$</div>
+<p class="plain" style="font-size:20px">Eq. 5: take the log of Eq. 4 and rearrange. $\log$: the natural logarithm. The reward is $\beta$ times the log-ratio of policy to reference, plus a term that depends on the prompt $x$ only.</p>
+<p class="plain" style="font-size:20px">$Z(x)$ is a sum over every possible answer $y$ to $x$, so it is "expensive to estimate", which is why Eq. 4 alone is hard to use. The next step avoids computing it.</p>
+</div>
+
+<p class="footnote">Rafailov et al. 2023 · §4, Eq. 4 and Eq. 5; derivation in Appendix A.1 (the objective equals minus $\beta$ times a KL divergence to $\pi_r$, plus $\beta\log Z(x)$, so it peaks when the policy equals $\pi_r$). Gloss of $Z(x)$: ours</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §4 · Eq. 7 · Derivation, step 3 of 3</p>
+
+## Step 3: The DPO Loss
+
+<div class="rows">
+<p class="lead">Bradley-Terry only needs a difference of rewards, so $Z(x)$ cancels and the loss needs only the policy and the frozen reference.</p>
+<div class="eq">$$\mathcal{L}_{\rm DPO}(\pi_\theta;\pi_{\rm ref})=-\mathbb{E}_{(x,y_w,y_l)\sim\mathcal{D}}\Big[\log\sigma\Big(\beta\log\frac{\pi_\theta(y_w\mid x)}{\pi_{\rm ref}(y_w\mid x)}-\beta\log\frac{\pi_\theta(y_l\mid x)}{\pi_{\rm ref}(y_l\mid x)}\Big)\Big]$$</div>
+<p class="plain" style="font-size:19px">$\pi_\theta$: the policy; $\pi_{\rm ref}$: the frozen reference; $\beta$: the KL strength; $\sigma$: the logistic function; $x, y_w, y_l$: prompt, preferred and dispreferred answer; $\mathcal{D}$: the dataset; $\mathbb{E}$: the average over it. $\pi(y\mid x)$ is the probability of the whole answer, the product of its token probabilities.</p>
+<p class="plain" style="font-size:20px">Why it cancels: by Eq. 5 each reward is $\beta\log\frac{\pi}{\pi_{\rm ref}}$ plus the same $\beta\log Z(x)$, which drops out of the difference. Week 4's loss is recovered with $r_\phi(x,y)$ replaced by $\beta\log\frac{\pi_\theta(y\mid x)}{\pi_{\rm ref}(y\mid x)}$: the language model is the reward model. The trainable $\pi_\theta$ then takes the optimal policy's place, fitted by maximum likelihood.</p>
+<p class="plain" style="font-size:20px"><b>Toy check (ours).</b> $\beta=0.1$; $\log\pi_\theta(y_w\mid x)=-12$, $\log\pi_{\rm ref}(y_w\mid x)=-14$; $\log\pi_\theta(y_l\mid x)=-20$, $\log\pi_{\rm ref}(y_l\mid x)=-18$. Inside $\sigma$: $0.1\times(2-(-2))=0.4$. Loss: $-\ln\sigma(0.4)=-\ln 0.599=0.513$. If $\pi_\theta=\pi_{\rm ref}$ it is $\ln 2=0.693$.</p>
+</div>
+
+<p class="footnote">Rafailov et al. 2023 · §4, Eq. 7; cancellation in Appendix A.2; Eq. 7 is also the paper's PyTorch function <code>dpo_loss</code>. The toy log-probabilities are made up (sums over an answer's tokens); the arithmetic is ours</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §4 · the gradient</p>
+
+## What the Gradient Does
+
+<div class="rows">
+<p class="lead">Each pair raises the probability of $y_w$ and lowers that of $y_l$, weighted by how wrongly the implicit reward orders them.</p>
+<div class="eq">$$\nabla_\theta\mathcal{L}_{\rm DPO}=-\beta\,\mathbb{E}\Big[\sigma\big(\hat r_\theta(x,y_l)-\hat r_\theta(x,y_w)\big)\big(\nabla_\theta\log\pi_\theta(y_w\mid x)-\nabla_\theta\log\pi_\theta(y_l\mid x)\big)\Big]$$</div>
+<p class="plain" style="font-size:19px">$\hat r_\theta(x,y)=\beta\log\frac{\pi_\theta(y\mid x)}{\pi_{\rm ref}(y\mid x)}$: the implicit reward. $\sigma(\cdot)$: the weight. $\nabla_\theta\log\pi_\theta(y\mid x)$: the direction in weight space that makes $y$ more likely. $x, y_w, y_l$, $\beta$, $\mathbb{E}$: as on the last slide.</p>
+<div class="points">
+<div class="text">
+<ul>
+<li>Toy numbers from the last slide (ours): $\hat r_\theta(y_w)=0.2$, $\hat r_\theta(y_l)=-0.2$, weight $\sigma(-0.4)=0.40$.</li>
+<li>With the order wrong, $\hat r_\theta(y_w)=-0.2$ and $\hat r_\theta(y_l)=0.2$, the weight is $\sigma(0.4)=0.60$.</li>
+</ul>
+</div>
+<div class="text">
+<div class="task"><span class="k">A naive version without the weight "can cause the language model to degenerate"; the paper's example is its unlikelihood baseline (no weight), TL;DR, temperature 1.0 (shortened)</span>TL;DR: when an old woman was tripping the when when when when when when when when when when when when when when when when when when [...]</div>
+
+</div>
+</div>
+</div>
+
+<p class="footnote">Rafailov et al. 2023 · §4, gradient equation; Appendix Table 3, "Unlikelihood" (raise log p(y_w), lower log p(y_l), no weight; the paper's stand-in). [...]: ours, cut. Weights computed by us from the toy numbers</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §6.1 · Fig. 2 left</p>
+
+## Controlled Sentiment: Reward Against KL
+
+<div class="rows">
+<p class="lead">In this controlled test, DPO gets the highest reward at every KL, as the paper reports.</p>
+<div class="cols wide-fig">
+<div class="text">
+<ul>
+<li>Task: $x$ is the start of an IMDb movie review; the policy must continue it with positive sentiment.</li>
+<li>A pre-trained sentiment classifier makes the preference pairs and scores the reward, so the true reward is known; no humans.</li>
+<li>Each point is a policy checkpoint, evaluated every 100 training steps, at its KL divergence from $\pi_{\rm ref}$.</li>
+<li>Even PPO given the true reward (PPO-GT) stays below DPO.</li>
+</ul>
+</div>
+<div class="fig"><img src="img/week-12-dpo-frontier.png" alt="The paper's Figure 2 left: scatter of reward (0.4 to 1.0) against KL to the reference policy (0 to 20) on IMDb sentiment generation. DPO points sit near 1.0 from KL 3 onward; PPO and PPO-GT rise from 0.5 at KL 0 to about 0.9 at KL 12; PPO-GT (TRL), unlikelihood and preferred fine-tuning stay lower" style="max-height:380px"></div>
+</div>
+</div>
+
+<p class="footnote">Rafailov et al. 2023 · §6.1, Fig. 2 left; GPT-2-large, reward from a RoBERTa sentiment classifier (Appendix C.1). IMDb: Internet Movie Database reviews. KL: summed over tokens, averaged over test prompts. Preferred-FT: fine-tune on $y_w$ only. The sweep has 22 runs in all</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §6.2 · Fig. 2 right and Fig. 3 left</p>
+
+## Summarization and Dialogue Win Rates
+
+<div class="rows">
+<p class="lead">DPO is far more robust to temperature than PPO, and is the only computationally efficient method to beat the chosen answers on dialogue.</p>
+<div class="cols" style="grid-template-columns: 1fr 1fr; flex:1; min-height:0">
+<div class="fig"><img src="img/week-12-dpo-tldr.png" alt="The paper's TL;DR summarization win rate against sampling temperature. DPO is about 0.62 at temperature 0 and 0.39 at 1.0; PPO is 0.57 at 0 and 0.07 at 1.0; best of 128 peaks near 0.57" style="max-height:290px"></div>
+<div class="fig"><img src="img/week-12-dpo-dialogue.png" alt="The paper's Anthropic-HH dialogue win rate against sampling temperature. DPO rises from 0.37 at 0.25 to 0.63 at 1.0 and is above 0.5 from temperature 0.7; best of 128 is near 0.54 to 0.61; preferred fine-tuning and Pythia-2.8B are lower" style="max-height:290px"></div>
+</div>
+<p class="plain" style="font-size:20px"><b>Win rate</b>: the share of test prompts where GPT-4 prefers the method's answer to the baseline's (human summary; dataset's chosen answer). DPO is about 61% on summarization at temperature 0; PPO about 57%. On dialogue DPO is the only computationally efficient method that beats the chosen answers.</p>
+</div>
+
+<p class="footnote">Rafailov et al. 2023 · §6.2. TL;DR: Reddit post summaries; Anthropic HH: 170k helpful and harmless dialogues. Temperature: higher means more random sampling. Best of 128: sample 128, keep the top by learned reward. Error bars: the paper's</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §6.4 · Table 2 · chart ours</p>
+
+## Checking the GPT-4 Judge
+
+<div class="rows">
+<p class="lead">GPT-4 agrees with people about as often as people agree with each other.</p>
+<div class="cols wide-fig">
+<div class="text">
+
+- The paper compares GPT-4 with 25 volunteer raters on TL;DR summaries.
+- GPT-4 (S) asks which summary is better; GPT-4 (C) also asks which is more concise. (S) prefers longer summaries than humans do, so (C) is used for the main results.
+- Human win rates against PPO at temperature 0: DPO 58%, SFT 43%, PPO-1 17%.
+- GPT-4 (C) gives 54%, 32% and 12%.
+
+</div>
+<div class="fig"><img src="img/week-12-dpo-agree.png" alt="Our bar chart of the paper's Table 2. Agreement in percent: DPO, GPT-4 (S) with a human 70, GPT-4 (C) with a human 67, one human with another 65; SFT, 77 and 79, no second human; PPO-1, 86, 85 and 87" style="max-height:360px"></div>
+</div>
+</div>
+
+<p class="footnote">Rafailov et al. 2023 · §6.4, Table 2; chart ours. Agreement: share of judgments where two judges pick the same summary. DPO, SFT: temperature 0.25; PPO-1: PPO at temperature 1.0; each against PPO at 0. Win rate as in the last slide</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §1, §3, §4 · table ours</p>
+
+## What Each Method Needs
+
+<div class="rows">
+<p class="lead">In this comparison (ours), DPO keeps the preference data of RLHF and drops the reward model, the value model and the sampling loop.</p>
+<table class="rules" style="font-size:19px">
+<tr><td>Method</td><td>Data</td><td>Models held in training</td><td>Samples from policy in training</td><td>Stages after SFT</td></tr>
+<tr><td>SFT</td><td>prompts with written answers</td><td>one: the policy</td><td>no</td><td>none</td></tr>
+<tr><td>RLHF with PPO</td><td>preference pairs, plus prompts for RL</td><td>four: policy, value, reward, SFT</td><td>yes</td><td>two: reward model, then RL</td></tr>
+<tr><td>DPO</td><td>preference pairs $(x, y_w, y_l)$</td><td>two: policy, frozen reference</td><td>no</td><td>one: the DPO loss</td></tr>
+</table>
+<p class="plain" style="font-size:20px">The authors state the limits: models up to 6B parameters were tested, and out-of-distribution generalisation needs "more comprehensive study".</p>
+</div>
+
+<p class="footnote">Table ours. RLHF models: Week 4 (§3.5 of InstructGPT). DPO: §4 (the reference is the SFT model when available; the dataset is fixed, so training is offline). Value model: PPO's critic. Limits: §7</p>
+
+
+---
+
+
+<p class="eyebrow"><span class="paper">Instruction tuning</span> · the four readings together</p>
+
+## Where the Training Signal Comes From
+
+<div class="rows">
+<p class="lead">The four readings differ in who writes the training signal, and how much of it there is.</p>
+<table class="rules" style="font-size:20px">
+  <tr><td>reading</td><td>who writes the signal</td><td>how much</td><td>training</td></tr>
+  <tr><td>InstructGPT</td><td>labelers write answers, then rank model outputs</td><td>about 13k prompts for SFT, 33k for ranking</td><td>SFT, a reward model, then PPO</td></tr>
+  <tr><td>Self-Instruct</td><td>GPT-3 writes tasks and answers from 175 human seed tasks; rules filter them</td><td>52,445 instructions, 82,439 instances; 54% fully valid</td><td>SFT</td></tr>
+  <tr><td>LIMA</td><td>forum answers picked by rule, plus examples written by the authors</td><td>1,000 examples</td><td>SFT</td></tr>
+  <tr><td>DPO</td><td>a judge picks the better of two answers: people, or a classifier in the sentiment test</td><td>existing preference datasets</td><td>one classification loss on pairs; no reward model, no RL</td></tr>
+</table>
+<p class="plain" style="font-size:20px">Read together (ours): in LIMA's ablations quality and variety mattered more than amount, yet Self-Instruct's noisy 52K examples still helped GPT-3; DPO removes the reward model and the RL loop, not the need for preference data.</p>
+</div>
+
+<p class="footnote">Ouyang et al. 2022 §3.2; Wang et al. 2023 §3; Zhou et al. 2023 §2, §5; Rafailov et al. 2023 §4, §6. Table and reading ours. SFT: supervised fine-tuning. PPO: proximal policy optimization (Week 4). DPO's pairs: IMDb sentiment (classifier), TL;DR summaries, Anthropic HH dialogues</p>
+
+
+---
+
+
+<!-- .slide: class="cover divider" data-visibility="hidden" -->
 
 <p class="kicker">Reading 3 of 4</p>
 <h1>Kimi Team 2026</h1>
@@ -684,6 +1401,8 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 <ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="done">MatFormer 2024<span>nested feed-forward</span></li><li class="done">Raschka 2026<span>per-layer embeddings</span></li><li class="now">Kimi 2026<span>attention residuals</span></li><li>Qiu 2025<span>gated attention</span></li></ol>
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §1 · Fig. 1</p>
 
@@ -697,6 +1416,8 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 <p class="footnote">Kimi Team 2026, "Attention Residuals", technical report, arXiv:2603.15031 · §1, Fig. 1: (a) standard residuals, (b) Full AttnRes, (c) Block AttnRes. MoE: mixture of experts, many FFNs (feed-forward networks) per layer with a router that picks a few per token</p>
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §2.1 · Residual Learning</p>
 
@@ -722,6 +1443,8 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §2.1 · Generalizing Residuals, Limitations</p>
 
 ## Limitations
@@ -743,6 +1466,8 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §3 · A Unified View of Time and Depth</p>
 
 ## Attention Residuals
@@ -763,6 +1488,8 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 <p class="footnote">Kimi Team 2026 · §3, Eq. 1. Picture ours: row 0 is the embedding, row $l$ the output of layer $l$; black marks the input to layer 6 for token 4. RNN: recurrent neural network</p>
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §3.1 · Eqs. 2-4</p>
 
@@ -792,6 +1519,8 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §3.2 · Fig. 1c</p>
 
 ## Block Attention Residuals
@@ -820,6 +1549,8 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §3.1-3.2 · a toy example (ours)</p>
 
 ## Block Attention Residuals
@@ -838,6 +1569,8 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 <p class="footnote">Picture and sizes ours: $L = 8$ layers, $S = 2$, batch 1, $T = 4$ tokens, $d = 16$. Shapes are [sources, batch, tokens, features], the order of <code>V</code> in Fig. 2. Each score: $w_6^\top \mathrm{RMSNorm}(\cdot)$ for one source and one token</p>
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §3.2 · Fig. 2</p>
 
@@ -884,6 +1617,8 @@ def forward(self, blocks, hidden_states):
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §4.1 Training · Fig. 3</p>
 
 ## Infrastructure Design
@@ -911,6 +1646,8 @@ def forward(self, blocks, hidden_states):
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §4.2 Inference · Algorithm 1, Table 1</p>
 
 ## Infrastructure Design
@@ -933,6 +1670,8 @@ def forward(self, blocks, hidden_states):
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §5.1 · Table 2, Fig. 4</p>
 
 ## Scaling Laws
@@ -954,6 +1693,8 @@ def forward(self, blocks, hidden_states):
 <p class="footnote">Kimi Team 2026 · §5, §5.1, Table 2, Fig. 4. $C$: training compute in PFLOP/s-days, $10^{15}$ operations per second for a day; loss: validation loss; $A$, $\alpha$: fitted constants, this $\alpha$ is not an attention weight. 1.25×: read at 5.6 PFLOP/s-days. Kimi Linear: Kimi Delta Attention and multi-head latent attention layers, 3:1, each followed by an MoE layer. Active parameters exclude embeddings</p>
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §5.2 · Fig. 5</p>
 
@@ -982,6 +1723,8 @@ def forward(self, blocks, hidden_states):
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §5.2 · Table 3</p>
 
 ## Main Results
@@ -1002,6 +1745,8 @@ def forward(self, blocks, hidden_states):
 <p class="footnote">Kimi Team 2026 · §5.2, Table 3; chart ours. GPQA-Diamond: hard science questions; Math: competition maths (Minerva); HumanEval, MBPP: Python coding; MMLU: 57-subject exam; TriviaQA: trivia; C-Eval, CMMLU: Chinese exams. No error bars reported (ours)</p>
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §5.3 · Table 4</p>
 
@@ -1024,6 +1769,8 @@ def forward(self, blocks, hidden_states):
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §5.3 · Fig. 6</p>
 
 ## Ablation Study
@@ -1045,6 +1792,8 @@ def forward(self, blocks, hidden_states):
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §5.4.1 · Fig. 7</p>
 
 ## Optimal Architecture
@@ -1058,6 +1807,8 @@ def forward(self, blocks, hidden_states):
 <p class="footnote">Kimi Team 2026 · §5.4.1, Fig. 7. Budget: about $6.5\times10^{19}$ FLOPs and $2.3\times10^{8}$ active parameters. $L_b$: Transformer blocks; $d_{\rm model}/L_b$: width per block; $H/L_b$: attention heads per block</p>
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §5.4.2 · Fig. 8</p>
 
@@ -1081,6 +1832,8 @@ def forward(self, blocks, hidden_states):
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Kimi Team 2026</span> · §6.2 · Fig. 9</p>
 
 ## Residual Connections as Structured Matrices
@@ -1094,6 +1847,8 @@ def forward(self, blocks, hidden_states):
 <p class="footnote">Kimi Team 2026 · §6.2, Fig. 9 ($L = 4$; Block with $S = 2$). (m)HC: (manifold-constrained) hyper-connections. Rank: semiseparable rank, the largest rank of any block below the diagonal. $\phi(w, k) = \exp(w^\top\mathrm{RMSNorm}(k))$, the unnormalised score</p>
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Kimi Team 2026</span> · Conclusion</p>
 
@@ -1129,7 +1884,7 @@ def forward(self, blocks, hidden_states):
 ---
 
 
-<!-- .slide: class="cover divider" -->
+<!-- .slide: class="cover divider" data-visibility="hidden" -->
 
 <p class="kicker">Reading 4 of 4</p>
 <h1>Qiu et al. 2025</h1>
@@ -1138,6 +1893,8 @@ def forward(self, blocks, hidden_states):
 <ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="done">MatFormer 2024<span>nested feed-forward</span></li><li class="done">Raschka 2026<span>per-layer embeddings</span></li><li class="done">Kimi 2026<span>attention residuals</span></li><li class="now">Qiu 2025<span>gated attention</span></li></ol>
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §1 · Fig. 1</p>
 
@@ -1151,6 +1908,8 @@ def forward(self, blocks, hidden_states):
 <p class="footnote">Qiu et al. 2025, "Gated Attention for Large Language Models: Non-linearity, Sparsity, and Attention-Sink-Free", arXiv:2505.06708, Qwen Team · §1, Fig. 1: left, the five positions; middle, change in perplexity and MMLU per position (15B MoE); right, training loss of a 1.7B dense model over 3.5T tokens. Perplexity (PPL): exp of the mean next-token loss, lower is better. MMLU: 57-subject multiple-choice exam</p>
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §2.1 · Eqs. 1-4, Fig. 1</p>
 
@@ -1176,6 +1935,8 @@ def forward(self, blocks, hidden_states):
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §2.2 · Eq. 5</p>
 
 ## The Gate
@@ -1194,6 +1955,8 @@ def forward(self, blocks, hidden_states):
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §2.2 · five design choices</p>
 
 ## Five Design Choices
@@ -1207,6 +1970,8 @@ def forward(self, blocks, hidden_states):
 <p class="footnote">Qiu et al. 2025 · §2.2, §3.2.1. Picture ours, one token of the toy, scores illustrative. Parameter counts from Table 1, a 15B MoE with 32 query heads of 128 dimensions. Head-shared: §2.2 says $W_\theta$ is shared across heads, but §3.2.1 and Table 1 (+201M) average the elementwise scores over the query heads; we draw the latter</p>
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · not in the paper · Qwen3-Next code</p>
 
@@ -1243,6 +2008,8 @@ return self.o_proj(out)</code></pre>
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §3.1 · Experimental Setups</p>
 
 ## Experimental Setup
@@ -1276,6 +2043,8 @@ return self.o_proj(out)</code></pre>
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §3.2.1 · Table 1, rows 1-9</p>
 
 ## Gate Positions
@@ -1298,6 +2067,8 @@ return self.o_proj(out)</code></pre>
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §3.2.1 · Table 1, rows 5-6, 10-15</p>
 
 ## Granularity and Form
@@ -1318,6 +2089,8 @@ return self.o_proj(out)</code></pre>
 <p class="footnote">Qiu et al. 2025 · §3.2.1, Table 1; chart ours. Dark: $G_1$; grey: $G_2$; dashed: baseline. Added: $Y + \mathrm{SiLU}(XW_\theta)$. Gaps of a few hundredths of PPL come from single runs (ours)</p>
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §3.2.2 · Fig. 1, Table 2, rows 1-4</p>
 
@@ -1340,6 +2113,8 @@ return self.o_proj(out)</code></pre>
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §3.2.2 · Table 2, rows 5-14</p>
 
 ## Learning Rate and Depth
@@ -1361,6 +2136,8 @@ return self.o_proj(out)</code></pre>
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §4.1 · Eqs. 6-8</p>
 
 ## A Low-Rank Map
@@ -1375,6 +2152,8 @@ return self.o_proj(out)</code></pre>
 <p class="footnote">Qiu et al. 2025 · §4.1, Eqs. 6-8. Picture ours, toy sizes $d_{\rm model} = 8$, $d_k = 4$; $g_i^k$: head $k$'s gate scores for token $i$. $G_5$ comes after $W_o$, so the paper says it has no effect (Table 1: PPL 6.017 against 6.026). With grouped-query attention, heads in a group share $W_V$, which the paper says lowers expressiveness further. Our note: the gated map still has rank at most $d_k$; the gate makes it change with the token, it does not raise the rank</p>
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §4.1 · Table 3</p>
 
@@ -1398,6 +2177,8 @@ return self.o_proj(out)</code></pre>
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §4.2 · query dependence (iii)</p>
 
 ## Whose State Sets the Gate
@@ -1411,6 +2192,8 @@ return self.o_proj(out)</code></pre>
 <p class="footnote">Qiu et al. 2025 · §4.2 (iii), Eqs. 7-8. Picture ours: query token 4 reads tokens 1 to 4 in one head; $v_j = X_jW_V^k$; $g(X) = \sigma(XW_\theta)$; $S_{4j}$: attention weights; $W_O$ left out</p>
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §4.2 · Fig. 3</p>
 
@@ -1430,6 +2213,8 @@ return self.o_proj(out)</code></pre>
 <p class="footnote">Qiu et al. 2025 · §4.2 (i)-(ii), Fig. 3: gate scores of all layers on the test perplexity data; left $G_1$ elementwise, middle $G_2$ elementwise, right $G_1$ head-shared. Sparse here means most scores near 0, not exactly 0</p>
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §4.2 · Table 4</p>
 
@@ -1453,6 +2238,8 @@ return self.o_proj(out)</code></pre>
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §4.3 · Fig. 2</p>
 
 ## Attention Sink
@@ -1474,6 +2261,8 @@ return self.o_proj(out)</code></pre>
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §4.3, App. A.2 · a toy example (ours)</p>
 
 ## Two Ways to Add Nothing
@@ -1487,6 +2276,8 @@ return self.o_proj(out)</code></pre>
 <p class="footnote">Picture ours, numbers illustrative: one head, query token 4, values as single numbers. The reading is the paper's (§1: sinks as redundant attention forced by softmax normalisation; App. A.2 and its Fig. 4: the gate "might serve a similar function as attention sink"), building on Xiao et al. 2023 and Gu et al. 2024</p>
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §4.3 · Table 4, App. A.3, A.5</p>
 
@@ -1509,6 +2300,8 @@ return self.o_proj(out)</code></pre>
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §4.4 · Table 5</p>
 
 ## Context Length
@@ -1530,6 +2323,8 @@ return self.o_proj(out)</code></pre>
 <p class="footnote">Qiu et al. 2025 · §4.4, Table 5: the models trained on 3.5T tokens; chart ours. RULER: synthetic long-context tests (retrieval, multi-hop tracing, aggregation), scored 0-100. RoPE: rotary position embedding. YaRN: rescales RoPE frequencies to run past the trained length, here without further training</p>
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Qiu et al. 2025</span> · §6 · Conclusion, Limitations</p>
 
