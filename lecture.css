@@ -414,3 +414,6 @@
 .reveal .frame ol.sum li { margin: 0 0 11px 0; }
 .reveal .frame .points > ol.sum { align-self: start; }
 .reveal .frame ol.sum li::marker { font-weight: 700; }
+
+/* A short table inside a text column that must leave room for prose below it (Final Week, DPO step 5). */
+.reveal .frame table.rules.compact td { padding-top: 5px; padding-bottom: 5px; }

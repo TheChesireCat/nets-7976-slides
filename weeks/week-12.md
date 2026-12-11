@@ -4,14 +4,14 @@
 <p class="subtitle">Layer Ideas and Instruction Tuning</p>
 
 Note:
-Part 1, two changes to the Transformer: nested FFN widths (MatFormer) and per-layer embeddings. Part 2, instruction tuning and preferences: InstructGPT as a recap, Self-Instruct, LIMA and DPO. The attention residuals and gated attention sections are hidden, not deleted.
+Part 1, two changes to the Transformer: nested FFN widths (MatFormer) and per-layer embeddings. Part 2, instruction tuning: InstructGPT as a recap, Self-Instruct and LIMA. The DPO, attention residuals and gated attention sections are hidden, not deleted.
 
 
 ---
 
 <p class="eyebrow"><span class="paper">Final week</span> · overview</p>
 
-## Six Readings in Two Parts
+## Five Readings in Two Parts
 
 <div class="rows">
 
@@ -20,16 +20,15 @@ Part 1, two changes to the Transformer: nested FFN widths (MatFormer) and per-la
   <tr><td colspan="3" style="font-weight:700; padding-top:10px">Part 1, layer ideas</td></tr>
   <tr><td>MatFormer</td><td>nested FFN widths: one training run, many model sizes</td><td>Devvrit et al. 2024</td></tr>
   <tr><td>Per-layer embeddings</td><td>a small embedding for every layer, looked up by token id</td><td>Gemma 4 E2B and E4B, via Raschka's gallery</td></tr>
-  <tr><td colspan="3" style="font-weight:700; padding-top:10px">Part 2, instruction tuning and preferences</td></tr>
+  <tr><td colspan="3" style="font-weight:700; padding-top:10px">Part 2, instruction tuning</td></tr>
   <tr><td>InstructGPT (recap)</td><td>supervised fine-tuning, a reward model from rankings, then PPO</td><td>Ouyang et al. 2022</td></tr>
   <tr><td>Self-Instruct</td><td>the model writes its own instruction data</td><td>Wang et al. 2023</td></tr>
   <tr><td>LIMA</td><td>1,000 chosen examples instead of many</td><td>Zhou et al. 2023</td></tr>
-  <tr><td>DPO</td><td>preference pairs train the model directly, no reward model or RL</td><td>Rafailov et al. 2023</td></tr>
-    </table>
+      </table>
 
 </div>
 
-<p class="footnote">arXiv IDs: MatFormer 2310.07707, InstructGPT 2203.02155, Self-Instruct 2212.10560, LIMA 2305.11206, DPO 2305.18290. Per-layer embeddings have no paper. Gemma 3n uses both MatFormer and per-layer embeddings (Google Developers Blog, "Introducing Gemma 3n")</p>
+<p class="footnote">arXiv IDs: MatFormer 2310.07707, InstructGPT 2203.02155, Self-Instruct 2212.10560, LIMA 2305.11206. Per-layer embeddings have no paper. Gemma 3n uses both MatFormer and per-layer embeddings (Google Developers Blog, "Introducing Gemma 3n")</p>
 
 
 ---
@@ -707,11 +706,11 @@ Part 1, two changes to the Transformer: nested FFN widths (MatFormer) and per-la
 
 <!-- .slide: class="cover divider" -->
 
-<p class="kicker">Instruction tuning · reading 1 of 4</p>
+<p class="kicker">Instruction tuning · reading 1 of 3</p>
 <h1>Ouyang et al. 2022</h1>
 <p class="subtitle">InstructGPT: Training Language Models to Follow Instructions with Human Feedback</p>
 <p class="question">People wrote the data that taught GPT-3 to follow instructions.</p>
-<ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="now">Ouyang 2022<span>InstructGPT</span></li><li>Wang 2023<span>Self-Instruct</span></li><li>Zhou 2023<span>LIMA</span></li><li>Rafailov 2023<span>DPO</span></li></ol>
+<ol class="track" style="grid-template-columns: repeat(3, 1fr); gap: 12px"><li class="now">Ouyang 2022<span>InstructGPT</span></li><li>Wang 2023<span>Self-Instruct</span></li><li>Zhou 2023<span>LIMA</span></li></ol>
 
 ---
 
@@ -774,7 +773,7 @@ Part 1, two changes to the Transformer: nested FFN widths (MatFormer) and per-la
 
 - Higher means labelers preferred the model more often than the 175B SFT model's outputs.
 - By eye (ours), win rate against the 175B SFT model: 1.3B PPO-ptx about 0.53, 175B GPT about 0.24.
-- Cost: people write demonstrations and rank outputs. The next three readings ask whether a model can write the data (Self-Instruct), how little is enough (LIMA), and whether the RM and RL can go (DPO).
+- Cost: people write demonstrations and rank outputs. The next two readings ask whether a model can write the data (Self-Instruct) and how little is enough (LIMA).
 
 </div>
 <div class="fig"><img src="img/week-04-igpt-fig1.png" alt="The paper's Figure 1: win rate against the 175B SFT model for five models at 1.3B, 6B and 175B parameters; PPO-ptx and PPO sit highest at about 0.53 to 0.66, SFT from 0.35 to 0.50, GPT prompted from 0.23 to 0.41, and GPT lowest from 0.14 to 0.24" style="max-height:400px"></div>
@@ -788,11 +787,11 @@ Part 1, two changes to the Transformer: nested FFN widths (MatFormer) and per-la
 
 <!-- .slide: class="cover divider" -->
 
-<p class="kicker">Instruction tuning · reading 2 of 4</p>
+<p class="kicker">Instruction tuning · reading 2 of 3</p>
 <h1>Wang et al. 2023</h1>
 <p class="subtitle">Self-Instruct: Aligning Language Models with Self-Generated Instructions</p>
 <p class="question">A model writes its own instruction data.</p>
-<ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="done">Ouyang 2022<span>InstructGPT</span></li><li class="now">Wang 2023<span>Self-Instruct</span></li><li>Zhou 2023<span>LIMA</span></li><li>Rafailov 2023<span>DPO</span></li></ol>
+<ol class="track" style="grid-template-columns: repeat(3, 1fr); gap: 12px"><li class="done">Ouyang 2022<span>InstructGPT</span></li><li class="now">Wang 2023<span>Self-Instruct</span></li><li>Zhou 2023<span>LIMA</span></li></ol>
 
 ---
 
@@ -971,11 +970,11 @@ Part 1, two changes to the Transformer: nested FFN widths (MatFormer) and per-la
 
 <!-- .slide: class="cover divider" -->
 
-<p class="kicker">Instruction tuning · reading 3 of 4</p>
+<p class="kicker">Instruction tuning · reading 3 of 3</p>
 <h1>Zhou et al. 2023</h1>
 <p class="subtitle">LIMA: Less Is More for Alignment</p>
 <p class="question">One thousand chosen examples, plain supervised fine-tuning, no reinforcement learning.</p>
-<ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="done">Ouyang 2022<span>InstructGPT</span></li><li class="done">Wang 2023<span>Self-Instruct</span></li><li class="now">Zhou 2023<span>LIMA</span></li><li>Rafailov 2023<span>DPO</span></li></ol>
+<ol class="track" style="grid-template-columns: repeat(3, 1fr); gap: 12px"><li class="done">Ouyang 2022<span>InstructGPT</span></li><li class="done">Wang 2023<span>Self-Instruct</span></li><li class="now">Zhou 2023<span>LIMA</span></li></ol>
 
 ---
 
@@ -1141,7 +1140,7 @@ Part 1, two changes to the Transformer: nested FFN widths (MatFormer) and per-la
 ---
 
 
-<!-- .slide: class="cover divider" -->
+<!-- .slide: class="cover divider" data-visibility="hidden" -->
 
 <p class="kicker">Instruction tuning · reading 4 of 4</p>
 <h1>Rafailov et al. 2023</h1>
@@ -1150,6 +1149,8 @@ Part 1, two changes to the Transformer: nested FFN widths (MatFormer) and per-la
 <ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="done">Ouyang 2022<span>InstructGPT</span></li><li class="done">Wang 2023<span>Self-Instruct</span></li><li class="done">Zhou 2023<span>LIMA</span></li><li class="now">Rafailov 2023<span>DPO</span></li></ol>
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §1 · Fig. 1</p>
 
@@ -1177,6 +1178,8 @@ Part 1, two changes to the Transformer: nested FFN widths (MatFormer) and per-la
 <p class="footnote">Rafailov et al. 2023 · arXiv 2305.18290 · §1, Fig. 1. Maximum likelihood: choose the weights that make the labelled data most probable. PPO: proximal policy optimization, the RL method of Week 4. "Implicit", "closed form": the Fig. 1 caption</p>
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §3 · Appendix Table 5</p>
 
@@ -1210,55 +1213,192 @@ Part 1, two changes to the Transformer: nested FFN widths (MatFormer) and per-la
 
 ---
 
-<p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §3 · Eq. 1 and Eq. 3 · Derivation, step 1 of 3</p>
+<!-- .slide: data-visibility="hidden" -->
 
-## Step 1: Two Known Pieces
+<p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §3 · Eq. 1 · Derivation, step 1 of 8</p>
+
+## Step 1: Only Reward Differences Matter
 
 <div class="rows">
-<p class="lead">Both pieces are the setup of Week 4's RLHF: a model of the labels, and the KL-regularised objective that RL maximises.</p>
-<div class="eq">$$p^*(y_1\succ y_2\mid x)=\sigma\big(r^*(x,y_1)-r^*(x,y_2)\big)$$</div>
-<p class="plain" style="font-size:20px">Bradley-Terry (Eq. 1). $p^*$: the chance a human prefers answer $y_1$ to $y_2$ for prompt $x$. $r^*$: the hidden true reward. $\sigma$: the logistic function, $1/(1+e^{-z})$.</p>
+<p class="lead">The paper models each human choice with Bradley-Terry: the odds depend only on the gap between the two answers' rewards.</p>
+<div class="eq" style="font-size:22px">$$\begin{aligned}
+p^*(y_1\succ y_2\mid x)&=\frac{\exp r^*(x,y_1)}{\exp r^*(x,y_1)+\exp r^*(x,y_2)} && \text{Eq. 1}\\
+&=\frac{1}{1+\exp\big(r^*(x,y_2)-r^*(x,y_1)\big)} && \text{divide top and bottom by }\exp r^*(x,y_1)\\
+&=\sigma\big(r^*(x,y_1)-r^*(x,y_2)\big) && \text{definition of }\sigma
+\end{aligned}$$</div>
+<dl class="where">
+<dt>$p^*(y_1\succ y_2\mid x)$</dt><dd>the chance a human prefers answer $y_1$ to answer $y_2$ for prompt $x$; $\succ$ reads "is preferred to"</dd>
+<dt>$r^*(x,y)$</dt><dd>the hidden true reward: one number for how good answer $y$ is; nobody observes it</dd>
+<dt>$\sigma(z)$</dt><dd>the logistic function $1/(1+e^{-z})$; it turns any number into a probability</dd>
+</dl>
+<p class="plain" style="font-size:20px"><b>Toy (ours).</b> Rewards 2 and 1: $\sigma(2-1)=\sigma(1)=0.731$. Add 5 to both, 7 and 6: still $\sigma(1)=0.731$. An amount added to both answers of a prompt drops out. Step 7 uses exactly this.</p>
+</div>
+
+<p class="footnote">Rafailov et al. 2023 · §3, Eq. 1 (exponential form); the $\sigma$ form is stated in §4. Bradley-Terry: Bradley and Terry 1952, cited in §3. Middle step and toy: ours</p>
+
+---
+
+<!-- .slide: data-visibility="hidden" -->
+
+<p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §3 · Eq. 2 · Derivation, step 2 of 8</p>
+
+## Step 2: Fitting a Reward Model
+
+<div class="rows">
+<p class="lead">$r^*$ is hidden, so RLHF fits a network $r_\phi$ in its place: maximum likelihood on the labelled pairs, using Eq. 1.</p>
+<div class="eq">$$\mathcal{L}_R(r_\phi,\mathcal{D})=-\mathbb{E}_{(x,y_w,y_l)\sim\mathcal{D}}\Big[\log\sigma\big(r_\phi(x,y_w)-r_\phi(x,y_l)\big)\Big]$$</div>
+<dl class="where">
+<dt>$r_\phi(x,y)$</dt><dd>the reward model, often started from the SFT model with a linear layer on top that outputs one number; $\phi$ are its weights</dd>
+<dt>$\sigma(\cdot)$</dt><dd>Eq. 1 with $r_\phi$ in place of $r^*$: the model's chance that the labeler's winner $y_w$ beats the loser $y_l$</dd>
+<dt>$-\mathbb{E}[\log\cdot]$</dt><dd>the negative log of that chance, averaged over the triples $(x,y_w,y_l)$ in the dataset $\mathcal{D}$</dd>
+</dl>
+<p class="plain" style="font-size:20px">The paper frames it as binary classification: did $y_w$ win? It is Week 4's reward-model loss, for pairs only. <b>Toy (ours).</b> $r_\phi(x,y_w)=2$ and $r_\phi(x,y_l)=1$ give $-\ln\sigma(1)=0.313$; the order reversed gives $-\ln\sigma(-1)=1.313$.</p>
+<p class="plain" style="font-size:20px">After this fit, RLHF holds $r_\phi$ fixed and uses it as the reward in step 3. Step 8 comes back to this exact loss.</p>
+</div>
+
+<p class="footnote">Rafailov et al. 2023 · §3, Eq. 2 ("Framing the problem as a binary classification we have the negative log-likelihood loss"); the linear layer on the SFT model: §3. SFT: supervised fine-tuning. Week 4 link and toy: ours</p>
+
+---
+
+<!-- .slide: data-visibility="hidden" -->
+
+<p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §3 · Eq. 3 · Derivation, step 3 of 8</p>
+
+## Step 3: Reward Minus a KL Penalty
+
+<div class="rows">
+<p class="lead">With $r_\phi$ fixed, RL looks for the policy that earns high reward without moving far from the reference model.</p>
 <div class="eq">$$\max_{\pi_\theta}\ \mathbb{E}_{x\sim\mathcal{D},\,y\sim\pi_\theta(y\mid x)}\big[r_\phi(x,y)\big]-\beta\,\mathbb{D}_{\rm KL}\big[\pi_\theta(y\mid x)\,\|\,\pi_{\rm ref}(y\mid x)\big]$$</div>
-<p class="plain" style="font-size:20px">The RL objective (Eq. 3). $\pi_\theta$: the policy being trained. $\pi_{\rm ref}$: the frozen reference model. $r_\phi$: the learned reward model. $\beta$: the strength of the KL penalty. $\mathbb{D}_{\rm KL}$: how far the policy's answers are from the reference's. $\mathbb{E}$: the average, over prompts $x$ from the dataset $\mathcal{D}$ and answers $y$ sampled from the policy.</p>
+<dl class="where">
+<dt>$\pi_\theta$</dt><dd>the policy being trained: the language model, giving each answer $y$ to prompt $x$ a probability</dd>
+<dt>$\pi_{\rm ref}$</dt><dd>the frozen reference model, the SFT model that training starts from</dd>
+<dt>$\mathbb{D}_{\rm KL}$, $\beta$</dt><dd>how far the policy's answers are from the reference's (Week 4's KL); $\beta$ sets the price of moving away</dd>
+<dt>$\mathbb{E}$</dt><dd>the average over prompts $x$ from $\mathcal{D}$ and answers $y$ sampled from the policy</dd>
+</dl>
+<p class="plain" style="font-size:20px">The KL is itself an average over the policy's answers, $\mathbb{D}_{\rm KL}[\pi\,\|\,\pi_{\rm ref}]=\mathbb{E}_{y\sim\pi}\big[\log\frac{\pi(y\mid x)}{\pi_{\rm ref}(y\mid x)}\big]$, so each sampled answer scores $r_\phi(x,y)-\beta\log\frac{\pi_\theta(y\mid x)}{\pi_{\rm ref}(y\mid x)}$. RLHF maximises that score with PPO. It needs RL because the answers are sampled tokens: the objective cannot be differentiated through the sampling.</p>
 <p class="plain" style="font-size:20px">Names against Week 4: $r_\phi$ is Week 4's $r_\theta$; $\pi_{\rm ref}$ is $\pi^{\rm SFT}$; $\pi_\theta$ is $\pi^{\rm RL}_\phi$. Eq. 3 drops Week 4's pretraining term.</p>
 </div>
 
-<p class="footnote">Rafailov et al. 2023 · §3, Eq. 1 (second form as in §4) and Eq. 3. Eq. 1 is the model of the labels behind Week 4's reward-model loss; that loss is the paper's Eq. 2, the negative log of Eq. 1. "KL": Kullback-Leibler divergence. Name mapping and the dropped pretraining term: ours, from Week 4</p>
+<p class="footnote">Rafailov et al. 2023 · §3, Eq. 3; the per-answer score: prior work "construct[s] the reward function" $r_\phi-\beta(\log\pi_\theta-\log\pi_{\rm ref})$ "and maximize[s] using PPO"; "Due to the discrete nature of language generation, this objective is not differentiable". KL: Kullback-Leibler divergence. PPO: proximal policy optimization. Name mapping: ours</p>
 
 ---
 
-<p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §4 · Eq. 4 and Eq. 5 · Derivation, step 2 of 3</p>
+<!-- .slide: data-visibility="hidden" -->
 
-## Step 2: The Optimum, Then the Reward
+<p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §4 · Eq. 4 · Appendix A.1, Eq. 12 · Derivation, step 4 of 8</p>
+
+## Step 4: The Optimum in Closed Form
 
 <div class="rows">
-<p class="lead">Eq. 3 has an exact maximiser, and solving that line for $r$ writes the reward through the policy.</p>
-<div class="eq">$$\pi_r(y\mid x)=\frac{1}{Z(x)}\,\pi_{\rm ref}(y\mid x)\exp\Big(\frac{1}{\beta}\,r(x,y)\Big)$$</div>
-<p class="plain" style="font-size:20px">Eq. 4. $\pi_r$: the best policy for a reward $r$. $Z(x)=\sum_y \pi_{\rm ref}(y\mid x)\exp\big(\tfrac1\beta r(x,y)\big)$: the partition function, which makes the probabilities add to 1.</p>
-<div class="eq">$$r(x,y)=\beta\log\frac{\pi_r(y\mid x)}{\pi_{\rm ref}(y\mid x)}+\beta\log Z(x)$$</div>
-<p class="plain" style="font-size:20px">Eq. 5: take the log of Eq. 4 and rearrange. $\log$: the natural logarithm. The reward is $\beta$ times the log-ratio of policy to reference, plus a term that depends on the prompt $x$ only.</p>
-<p class="plain" style="font-size:20px">$Z(x)$ is a sum over every possible answer $y$ to $x$, so it is "expensive to estimate", which is why Eq. 4 alone is hard to use. The next step avoids computing it.</p>
+<p class="lead">Four rewrites turn the objective into a KL divergence to one policy, $\pi_r$, so $\pi_r$ is the best policy.</p>
+<div class="eq" style="font-size:20px">$$\begin{aligned}
+&\max_\pi\ \mathbb{E}_{y\sim\pi}\Big[r(y)-\beta\log\frac{\pi(y)}{\pi_{\rm ref}(y)}\Big] && \text{step 3, one prompt}\\
+=\ &\min_\pi\ \mathbb{E}_{y\sim\pi}\Big[\log\frac{\pi(y)}{\pi_{\rm ref}(y)}-\frac{1}{\beta}r(y)\Big] && \text{multiply by }{-1/\beta}\text{: max becomes min, same winner}\\
+=\ &\min_\pi\ \mathbb{E}_{y\sim\pi}\Big[\log\frac{\pi(y)}{\pi_{\rm ref}(y)\,e^{r(y)/\beta}}\Big] && r/\beta=\log e^{r/\beta}\text{, merge the logs}\\
+=\ &\min_\pi\ \mathbb{E}_{y\sim\pi}\Big[\log\frac{\pi(y)}{\pi_r(y)}-\log Z\Big] && \pi_{\rm ref}(y)\,e^{r(y)/\beta}=Z\,\pi_r(y)\text{, by Eq. 4 below}\\
+=\ &\min_\pi\ \Big(\mathbb{D}_{\rm KL}\big[\pi\,\|\,\pi_r\big]-\log Z\Big) && \text{KL}\ge 0\text{, zero only at }\pi=\pi_r\text{; }Z\text{ has no }\pi
+\end{aligned}$$</div>
+<div class="eq" style="font-size:20px">$$\begin{aligned}
+\pi_r(y)&=\frac{1}{Z}\,\pi_{\rm ref}(y)\,e^{r(y)/\beta} && \text{Eq. 4: the chance that policy }\pi_r\text{ writes answer }y\\
+Z&=\textstyle\sum_y\pi_{\rm ref}(y)\,e^{r(y)/\beta} && \text{the partition function: makes }\pi_r\text{ sum to 1 over answers}
+\end{aligned}$$</div>
 </div>
 
-<p class="footnote">Rafailov et al. 2023 · §4, Eq. 4 and Eq. 5; derivation in Appendix A.1 (the objective equals minus $\beta$ times a KL divergence to $\pi_r$, plus $\beta\log Z(x)$, so it peaks when the policy equals $\pi_r$). Gloss of $Z(x)$: ours</p>
+<p class="footnote">Rafailov et al. 2023 · §4, Eq. 4; Appendix A.1, Eq. 12 (it names this policy $\pi^*$; we keep Eq. 4's $\pi_r$). One prompt, dropped: $\pi(y)$ is $\pi(y\mid x)$, $Z$ is $Z(x)$. $r$: any fixed reward ($r_\phi$ in RLHF). KL never negative, zero only between equal distributions: Gibbs' inequality, cited in A.1. Reasons: ours; "same winner" as $\beta>0$</p>
 
 ---
 
-<p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §4 · Eq. 7 · Derivation, step 3 of 3</p>
+<!-- .slide: data-visibility="hidden" -->
 
-## Step 3: The DPO Loss
+<p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §4 · Eq. 4 · Derivation, step 5 of 8 · toy, ours</p>
+
+## Step 5: The Optimum on Three Answers
 
 <div class="rows">
-<p class="lead">Bradley-Terry only needs a difference of rewards, so $Z(x)$ cancels and the loss needs only the policy and the frozen reference.</p>
-<div class="eq">$$\mathcal{L}_{\rm DPO}(\pi_\theta;\pi_{\rm ref})=-\mathbb{E}_{(x,y_w,y_l)\sim\mathcal{D}}\Big[\log\sigma\Big(\beta\log\frac{\pi_\theta(y_w\mid x)}{\pi_{\rm ref}(y_w\mid x)}-\beta\log\frac{\pi_\theta(y_l\mid x)}{\pi_{\rm ref}(y_l\mid x)}\Big)\Big]$$</div>
-<p class="plain" style="font-size:19px">$\pi_\theta$: the policy; $\pi_{\rm ref}$: the frozen reference; $\beta$: the KL strength; $\sigma$: the logistic function; $x, y_w, y_l$: prompt, preferred and dispreferred answer; $\mathcal{D}$: the dataset; $\mathbb{E}$: the average over it. $\pi(y\mid x)$ is the probability of the whole answer, the product of its token probabilities.</p>
-<p class="plain" style="font-size:20px">Why it cancels: by Eq. 5 each reward is $\beta\log\frac{\pi}{\pi_{\rm ref}}$ plus the same $\beta\log Z(x)$, which drops out of the difference. Week 4's loss is recovered with $r_\phi(x,y)$ replaced by $\beta\log\frac{\pi_\theta(y\mid x)}{\pi_{\rm ref}(y\mid x)}$: the language model is the reward model. The trainable $\pi_\theta$ then takes the optimal policy's place, fitted by maximum likelihood.</p>
+<p class="lead">$\pi_r$ reweights the reference by $e^{r/\beta}$: the smaller $\beta$, the more weight on the best answer.</p>
+<div class="cols" style="align-items:start">
+<div class="text">
+<p class="plain" style="font-size:19px">One prompt, three answers; rewards 0, 1, 2; $\beta=1$. The reference writes them with chance 0.5, 0.3, 0.2. Boost each by $e^{r}$, giving 0.50, 0.82, 1.48. Divide by their sum $Z=2.79$: $\pi_r$ writes them with chance 0.18, 0.29, 0.53.</p>
+<table class="rules tight compact" style="font-size:17px">
+<tr><td>policy</td><td>reward</td><td>KL</td><td>objective</td></tr>
+<tr><td>reference</td><td class="num">0.70</td><td class="num">0</td><td class="num">0.70</td></tr>
+<tr><td><b>$\pi_r$</b></td><td class="num">1.35</td><td class="num">0.32</td><td class="num"><b>1.03</b></td></tr>
+<tr><td>0.25, 0.15, 0.60</td><td class="num">1.35</td><td class="num">0.38</td><td class="num">0.97</td></tr>
+<tr><td>all on answer 3</td><td class="num">2.00</td><td class="num">1.61</td><td class="num">0.39</td></tr>
+</table>
+<p class="plain" style="font-size:19px">Reward: average reward. Objective: reward minus $\beta$ times KL. The third row earns what $\pi_r$ earns but moves further from the reference. Nothing beats $\pi_r$; its objective is $\beta\log Z$.</p>
+</div>
+<div class="fig" style="flex-direction:column; justify-content:flex-start"><img src="img/week-12-dpo-toy-optimum.png" alt="Our toy bar chart. Three answers with rewards 0, 1 and 2. Reference probabilities 0.50, 0.30, 0.20. The optimal policy at beta 2 gives 0.33, 0.32, 0.35; at beta 1 it gives 0.18, 0.29, 0.53; at beta 0.5 it gives 0.04, 0.16, 0.80. Smaller beta moves more probability to the reward-2 answer" style="max-height:370px">
+<p class="plain" style="font-size:19px; width:100%; margin-top:10px">Here $Z$ sums three answers; for a language model it sums every possible text: "expensive to estimate".</p></div>
+</div>
+</div>
+
+<p class="footnote">Rafailov et al. 2023 · §4, Eq. 4; "expensive to estimate the partition function": §4. Toy numbers, chart and table: ours (reference, rewards and the third policy made up; values computed from Eq. 4 and Eq. 3). KL in nats</p>
+
+---
+
+<!-- .slide: data-visibility="hidden" -->
+
+<p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §4 · Eq. 5 · Derivation, step 6 of 8</p>
+
+## Step 6: Reading the Reward From the Policy
+
+<div class="rows">
+<p class="lead">Take the log of Eq. 4 and solve for $r$: any reward can be written through its own optimal policy.</p>
+<div class="eq" style="font-size:22px">$$\begin{aligned}
+\log\pi_r(y\mid x)&=\log\pi_{\rm ref}(y\mid x)+\frac{1}{\beta}r(x,y)-\log Z(x) && \text{log of Eq. 4}\\
+r(x,y)&=\beta\log\frac{\pi_r(y\mid x)}{\pi_{\rm ref}(y\mid x)}+\beta\log Z(x) && \text{solve for }r\text{: Eq. 5}
+\end{aligned}$$</div>
+<p class="plain" style="font-size:20px"><b>Toy check (ours, step 5, $\beta=1$).</b> Answer 3: $\log\frac{0.529}{0.2}+\log 2.793=0.973+1.027=2$, its reward. Answer 1: $\log\frac{0.179}{0.5}+1.027=-1.027+1.027=0$.</p>
+<p class="plain" style="font-size:20px">The paper applies Eq. 5 to the true reward $r^*$ and its optimal policy $\pi^*$, the policy RLHF is trying to reach:</p>
+<div class="eq" style="font-size:22px">$$r^*(x,y)=\beta\log\frac{\pi^*(y\mid x)}{\pi_{\rm ref}(y\mid x)}+\beta\log Z(x)$$</div>
+<p class="plain" style="font-size:20px">$\pi^*$: Eq. 4 with $r^*$ in place of $r$; $Z(x)$ is then built from $r^*$ too. All three, $r^*$, $\pi^*$ and $Z(x)$, are unknown. Step 7 removes $Z(x)$.</p>
+</div>
+
+<p class="footnote">Rafailov et al. 2023 · §4, Eq. 5 ("we first take the logarithm of both sides of Eq. 4 and then with some algebra we obtain"); "We can apply this reparameterization to the ground-truth reward $r^*$ and corresponding optimal model $\pi^*$". First line and toy: ours</p>
+
+---
+
+<!-- .slide: data-visibility="hidden" -->
+
+<p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §4 · Eq. 6 · Appendix A.2 · Derivation, step 7 of 8</p>
+
+## Step 7: The Partition Function Cancels
+
+<div class="rows">
+<p class="lead">Bradley-Terry needs only the reward difference, and both answers carry the same $\beta\log Z(x)$, so it drops out.</p>
+<div class="eq" style="font-size:22px">$$\begin{aligned}
+r^*(x,y_1)-r^*(x,y_2)&=\Big[\beta\log\frac{\pi^*(y_1\mid x)}{\pi_{\rm ref}(y_1\mid x)}+\beta\log Z(x)\Big]-\Big[\beta\log\frac{\pi^*(y_2\mid x)}{\pi_{\rm ref}(y_2\mid x)}+\beta\log Z(x)\Big]\\
+&=\beta\log\frac{\pi^*(y_1\mid x)}{\pi_{\rm ref}(y_1\mid x)}-\beta\log\frac{\pi^*(y_2\mid x)}{\pi_{\rm ref}(y_2\mid x)}
+\end{aligned}$$</div>
+<p class="plain" style="font-size:20px">Put that difference into step 1's $\sigma$ form of Bradley-Terry:</p>
+<div class="eq" style="font-size:22px">$$p^*(y_1\succ y_2\mid x)=\sigma\Big(\beta\log\frac{\pi^*(y_1\mid x)}{\pi_{\rm ref}(y_1\mid x)}-\beta\log\frac{\pi^*(y_2\mid x)}{\pi_{\rm ref}(y_2\mid x)}\Big)\qquad\text{(Eq. 6)}$$</div>
+<p class="plain" style="font-size:20px">$Z(x)$ depends on the prompt but not on the answer, so it is the same for $y_1$ and $y_2$: step 1's toy, where adding 5 to both rewards changed nothing. The chance a human prefers $y_1$ is now written with the optimal policy and the reference only: no reward, no $Z(x)$.</p>
+</div>
+
+<p class="footnote">Rafailov et al. 2023 · §4, Eq. 6 ("the partition function cancels"); Appendix A.2 substitutes into the exponential form of Eq. 1 and ends in this $\sigma$ form. The paper prints Eq. 6 as $1/(1+\exp(\cdot))$, the same value. Route via the difference: §4's text; the written-out lines: ours</p>
+
+---
+
+<!-- .slide: data-visibility="hidden" -->
+
+<p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §4 · Eq. 7 · Derivation, step 8 of 8</p>
+
+## Step 8: The DPO Loss
+
+<div class="rows">
+<p class="lead">$\pi^*$ is unknown, so a trainable policy $\pi_\theta$ takes its place, fitted by maximum likelihood on the pairs: step 2's loss with a new reward.</p>
+<div class="eq" style="font-size:22px">$$\mathcal{L}_R(r_\phi,\mathcal{D})=-\mathbb{E}_{(x,y_w,y_l)\sim\mathcal{D}}\Big[\log\sigma\Big(\,r_\phi(x,y_w)-r_\phi(x,y_l)\,\Big)\Big]\qquad\text{(Eq. 2, step 2)}$$</div>
+<div class="eq" style="font-size:22px">$$\mathcal{L}_{\rm DPO}(\pi_\theta;\pi_{\rm ref})=-\mathbb{E}_{(x,y_w,y_l)\sim\mathcal{D}}\Big[\log\sigma\Big(\beta\log\frac{\pi_\theta(y_w\mid x)}{\pi_{\rm ref}(y_w\mid x)}-\beta\log\frac{\pi_\theta(y_l\mid x)}{\pi_{\rm ref}(y_l\mid x)}\Big)\Big]\qquad\text{(Eq. 7)}$$</div>
+<p class="plain" style="font-size:20px">Same loss, with $r_\phi(x,y)$ replaced by $\beta\log\frac{\pi_\theta(y\mid x)}{\pi_{\rm ref}(y\mid x)}$: the language model plays the reward model, as the paper's title says. No separate reward model, no sampling during training, no RL. $\pi_\theta$: the policy being trained; $\pi_{\rm ref}$: the frozen reference; $\beta$: the KL strength; $\mathcal{D}$: the triples (prompt, preferred, dispreferred). $\pi(y\mid x)$ is the probability of the whole answer, the product of its token probabilities.</p>
 <p class="plain" style="font-size:20px"><b>Toy check (ours).</b> $\beta=0.1$; $\log\pi_\theta(y_w\mid x)=-12$, $\log\pi_{\rm ref}(y_w\mid x)=-14$; $\log\pi_\theta(y_l\mid x)=-20$, $\log\pi_{\rm ref}(y_l\mid x)=-18$. Inside $\sigma$: $0.1\times(2-(-2))=0.4$. Loss: $-\ln\sigma(0.4)=-\ln 0.599=0.513$. If $\pi_\theta=\pi_{\rm ref}$ it is $\ln 2=0.693$.</p>
 </div>
 
-<p class="footnote">Rafailov et al. 2023 · §4, Eq. 7; cancellation in Appendix A.2; Eq. 7 is also the paper's PyTorch function <code>dpo_loss</code>. The toy log-probabilities are made up (sums over an answer's tokens); the arithmetic is ours</p>
+<p class="footnote">Rafailov et al. 2023 · §4, Eq. 7 ("Analogous to the reward modeling approach (i.e. Eq. 2), our policy objective becomes"); Eq. 7 is also the paper's PyTorch function <code>dpo_loss</code>; no sampling during fine-tuning: abstract. The toy log-probabilities are made up (sums over an answer's tokens); the arithmetic is ours</p>
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §4 · the gradient</p>
 
@@ -1286,6 +1426,8 @@ Part 1, two changes to the Transformer: nested FFN widths (MatFormer) and per-la
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §6.1 · Fig. 2 left</p>
 
 ## Controlled Sentiment: Reward Against KL
@@ -1309,6 +1451,8 @@ Part 1, two changes to the Transformer: nested FFN widths (MatFormer) and per-la
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §6.2 · Fig. 2 right and Fig. 3 left</p>
 
 ## Summarization and Dialogue Win Rates
@@ -1325,6 +1469,8 @@ Part 1, two changes to the Transformer: nested FFN widths (MatFormer) and per-la
 <p class="footnote">Rafailov et al. 2023 · §6.2. TL;DR: Reddit post summaries; Anthropic HH: 170k helpful and harmless dialogues. Temperature: higher means more random sampling. Best of 128: sample 128, keep the top by learned reward. Error bars: the paper's</p>
 
 ---
+
+<!-- .slide: data-visibility="hidden" -->
 
 <p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §6.4 · Table 2 · chart ours</p>
 
@@ -1349,6 +1495,8 @@ Part 1, two changes to the Transformer: nested FFN widths (MatFormer) and per-la
 
 ---
 
+<!-- .slide: data-visibility="hidden" -->
+
 <p class="eyebrow"><span class="paper">Rafailov et al. 2023</span> · §1, §3, §4 · table ours</p>
 
 ## What Each Method Needs
@@ -1370,23 +1518,22 @@ Part 1, two changes to the Transformer: nested FFN widths (MatFormer) and per-la
 ---
 
 
-<p class="eyebrow"><span class="paper">Instruction tuning</span> · the four readings together</p>
+<p class="eyebrow"><span class="paper">Instruction tuning</span> · the three readings together</p>
 
 ## Where the Training Signal Comes From
 
 <div class="rows">
-<p class="lead">The four readings differ in who writes the training signal, and how much of it there is.</p>
+<p class="lead">The three readings differ in who writes the training signal, and how much of it there is.</p>
 <table class="rules" style="font-size:20px">
   <tr><td>reading</td><td>who writes the signal</td><td>how much</td><td>training</td></tr>
   <tr><td>InstructGPT</td><td>labelers write answers, then rank model outputs</td><td>about 13k prompts for SFT, 33k for ranking</td><td>SFT, a reward model, then PPO</td></tr>
   <tr><td>Self-Instruct</td><td>GPT-3 writes tasks and answers from 175 human seed tasks; rules filter them</td><td>52,445 instructions, 82,439 instances; 54% fully valid</td><td>SFT</td></tr>
   <tr><td>LIMA</td><td>forum answers picked by rule, plus examples written by the authors</td><td>1,000 examples</td><td>SFT</td></tr>
-  <tr><td>DPO</td><td>a judge picks the better of two answers: people, or a classifier in the sentiment test</td><td>existing preference datasets</td><td>one classification loss on pairs; no reward model, no RL</td></tr>
-</table>
-<p class="plain" style="font-size:20px">Read together (ours): in LIMA's ablations quality and variety mattered more than amount, yet Self-Instruct's noisy 52K examples still helped GPT-3; DPO removes the reward model and the RL loop, not the need for preference data.</p>
+  </table>
+<p class="plain" style="font-size:20px">Read together (ours): in LIMA's ablations quality and variety mattered more than amount, yet Self-Instruct's noisy 52K examples still helped GPT-3.</p>
 </div>
 
-<p class="footnote">Ouyang et al. 2022 §3.2; Wang et al. 2023 §3; Zhou et al. 2023 §2, §5; Rafailov et al. 2023 §4, §6. Table and reading ours. SFT: supervised fine-tuning. PPO: proximal policy optimization (Week 4). DPO's pairs: IMDb sentiment (classifier), TL;DR summaries, Anthropic HH dialogues</p>
+<p class="footnote">Ouyang et al. 2022 §3.2; Wang et al. 2023 §3; Zhou et al. 2023 §2, §5. Table and reading ours. SFT: supervised fine-tuning. PPO: proximal policy optimization (Week 4)</p>
 
 
 ---
