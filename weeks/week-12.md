@@ -18,7 +18,7 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 <table class="rules">
   <tr><td>idea</td><td>what it changes</td><td>source</td></tr>
   <tr><td>MatFormer</td><td>nested FFN widths: one training run, many model sizes</td><td>Devvrit et al. 2024</td></tr>
-  <tr><td>Per-layer embeddings</td><td>a small embedding for every layer, looked up by token id</td><td>Gemma 3n and Gemma 4, via Raschka's gallery and code</td></tr>
+  <tr><td>Per-layer embeddings</td><td>a small embedding for every layer, looked up by token id</td><td>Gemma 4 E2B and E4B, via Raschka's gallery</td></tr>
   <tr><td>Attention residuals</td><td>each layer attends over earlier layers' outputs instead of adding them all with weight 1</td><td>Kimi Team 2026</td></tr>
   <tr><td>Gated attention</td><td>a sigmoid gate on each head's attention output</td><td>Qiu et al. 2025</td></tr>
 </table>
@@ -37,7 +37,7 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 <h1>Devvrit et al. 2024</h1>
 <p class="subtitle">MatFormer: Nested Transformer for Elastic Inference</p>
 <p class="question">Train one Transformer, then take smaller models out of it.</p>
-<ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="now">MatFormer 2024<span>nested FFN</span></li><li>Gemma 3n and 4<span>per-layer embeddings</span></li><li>Kimi 2026<span>attention residuals</span></li><li>Qiu 2025<span>gated attention</span></li></ol>
+<ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="now">MatFormer 2024<span>nested feed-forward</span></li><li>Raschka 2026<span>per-layer embeddings</span></li><li>Kimi 2026<span>attention residuals</span></li><li>Qiu 2025<span>gated attention</span></li></ol>
 
 ---
 
@@ -337,7 +337,7 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 
 <div class="rows">
 <p class="lead">Five sizes from 78M to 850M parameters: MatLM and the baselines follow one scaling trend.</p>
-<div class="fig" style="display:flex; gap:18px; justify-content:center"><img src="img/week-12-matformer-fig3a.png" alt="MatFormer Figure 3a: validation loss of the XL models against non-embedding parameters, MatFormer and Baseline almost on top of each other, from 3.8 down to 2.85" style="max-height:250px"><img src="img/week-12-matformer-fig3b.png" alt="MatFormer Figure 3b: validation loss of all granularities S to XL at all five sizes; MatFormer and Baseline points lie on one curve" style="max-height:250px"><img src="img/week-12-matformer-fig3c.png" alt="MatFormer Figure 3c: average one-shot accuracy against non-embedding parameters; MatFormer slightly above Baseline, from about 35 to 44 percent" style="max-height:250px"></div>
+<div class="fig" style="display:flex; gap:18px; justify-content:center"><img src="img/week-12-matformer-fig3a.png" alt="MatFormer Figure 3a: validation loss of the XL models against non-embedding parameters, MatFormer and Baseline almost on top of each other, from 3.8 down to 2.85" style="max-height:244px"><img src="img/week-12-matformer-fig3b.png" alt="MatFormer Figure 3b: validation loss of all granularities S to XL at all five sizes; MatFormer and Baseline points lie on one curve" style="max-height:244px"><img src="img/week-12-matformer-fig3c.png" alt="MatFormer Figure 3c: average one-shot accuracy against non-embedding parameters; MatFormer slightly above Baseline, from about 35 to 44 percent" style="max-height:244px"></div>
 <div class="points">
 <div class="text">
 
@@ -481,173 +481,197 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 
 <p class="kicker">Reading 2 of 4</p>
 <h1>Per-layer embeddings</h1>
-<p class="subtitle">Gemma 3n and Gemma 4 E2B and E4B, read through Raschka's LLM Architecture Gallery and code</p>
-<p class="question">Give every layer its own small token embedding.</p>
-<ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="done">MatFormer 2024<span>nested FFN</span></li><li class="now">Gemma 3n and 4<span>per-layer embeddings</span></li><li>Kimi 2026<span>attention residuals</span></li><li>Qiu 2025<span>gated attention</span></li></ol>
+<p class="subtitle">Gemma 4 E2B and E4B, read through Raschka's LLM Architecture Gallery</p>
+<p class="question">Every layer gets its own embedding of each token.</p>
+<ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="done">MatFormer 2024<span>nested feed-forward</span></li><li class="now">Raschka 2026<span>per-layer embeddings</span></li><li>Kimi 2026<span>attention residuals</span></li><li>Qiu 2025<span>gated attention</span></li></ol>
 
 ---
 
-<p class="eyebrow"><span class="paper">Raschka 2026</span> · Per-Layer Embeddings · Gemma 4 report, Table 1</p>
+<p class="eyebrow"><span class="paper">Raschka 2026</span> · Per-Layer Embeddings (PLE)</p>
 
 ## Per-Layer Embeddings (PLE)
 
 <div class="rows">
-<p class="lead">Gemma 4 E2B and E4B give every layer its own small embedding of each token. The "E" means effective: the count that leaves out the embeddings.</p>
-<div class="fig"><img src="img/week-12-ple-params.png" alt="Our bar chart of Gemma 4 parameters from the technical report's Table 1, with the model card's listed totals. E2B: encoders 0.46B, attention and FFN 1.87B, token table 0.40B, PLE table 2.34B; a bracket over the first two reads effective, listed 2.3B; the whole bar is listed 5.1B. E4B: encoders 0.46B, attention and FFN 3.94B, token table 0.67B, PLE table 2.82B; effective listed 4.5B, total 8B" style="max-height:290px"></div>
+<p class="lead">Gemma 4 E2B and E4B give every layer its own embedding of each token. The "E" stands for "effective".</p>
+<div class="fig"><img src="img/week-12-ple-effective.png" alt="Our bar chart of the page's counts. E2B: 2.3B effective parameters plus 2.8B of embedding tables, 5.1B with embeddings. E4B: 4.5B effective plus 3.5B, 8B with embeddings" style="max-height:195px"></div>
 <div class="points">
 <div class="text">
 
-- KV sharing, a separate Gemma 4 change, shrinks the cache of past keys and values. PLE targets parameter efficiency.
-- The PLE table holds 2.34B of E2B's 5.1B parameters.
+- KV sharing, a separate Gemma 4 change, shrinks the cache of past keys and values. PLE is about parameter efficiency.
+- E2B has 2.3B effective parameters, 5.1B with the embeddings; E4B has 4.5B and 8B.
 
 </div>
 <div class="text">
 
-- From the code: 262,144 tokens × 35 layers × 256 numbers = 2.35B (ours; the report: 2,340M).
-- "Effective" also leaves out the 0.40B normal token table (our reading of Table 1).
+- The main transformer stack's compute is "closer to the smaller number"; the larger one adds the embedding tables.
+- PLE lets small models use "more token-specific information" without the cost of a dense model of the same total size.
 
 </div>
 </div>
 </div>
 
-<p class="footnote">Raschka 2026, "Per-Layer Embeddings (PLE)", LLM Architecture Gallery; Gemma Team 2026, Gemma 4 technical report, arXiv:2607.02770, §2, Table 1, in billions. Listed: the Gemma 4 model card. The 76M drafter is not drawn, so E4B's bars sum to 4.4B. FFN: feed-forward network. The token table is also the output layer (Raschka's code)</p>
+<p class="footnote">Raschka 2026, "Per-Layer Embeddings (PLE)", LLM Architecture Gallery, opening section; counts as listed there. Chart ours: +2.8B and +3.5B are the differences. Glosses ours: KV, the keys and values attention keeps for past tokens; dense model, an ordinary model with all its parameters in the main stack</p>
 
 ---
 
-<p class="eyebrow"><span class="paper">Raschka 2026</span> · How the PLE path works · Figs. 7 and 6</p>
+<p class="eyebrow"><span class="paper">Raschka 2026</span> · Per-Layer Embeddings (PLE) · Fig. 6</p>
 
-## How the PLE path works
+## The PLE Path
 
 <div class="rows">
-<p class="lead">PLE adds a path beside the blocks: vectors built per token (left), used in every block (right).</p>
-<div class="fig" style="display:flex; gap:40px; justify-content:center; flex:1; min-height:0"><img src="img/week-12-ple-fig7.png" alt="Raschka's Figure 7: the Gemma 4 block repeated 35 times; in orange, the tokenized text goes to a per-layer embedding lookup, the token embedding goes through a Linear layer, the two are added, then reshaped so that layer l selects its slice, which feeds the PLE input of the PLE path box" style="max-height:400px"><img src="img/week-12-ple-fig6.png" alt="Raschka's Figure 6: the Gemma 4 block with pre- and post-RMSNorm around sliding-window grouped-query attention and the feed-forward layer, each with its residual add; after the second add the hidden state z leaves for the orange PLE path box, where gate(z) is multiplied by the PLE vector, passed through a Linear layer and an RMSNorm, and added back as a third residual update at the top" style="max-height:400px"></div>
-</div>
-
-<p class="footnote">Raschka 2026, Figs. 7 and 6, diagrams only; the simplified code beside each is not shown. GQA: grouped-query attention. 4:1 (local:global): four sliding-window attention layers per full one</p>
-
----
-
-<p class="eyebrow"><span class="paper">Raschka 2026</span> · How the PLE path works · Fig. 7, step by step</p>
-
-## How the PLE path works
-
-<div class="rows">
-<p class="lead">Each token gets two $35 \times 256$ grids, one looked up and one projected, averaged into $P$.</p>
-<div class="eq">$$A = \sqrt{256}\;E_{\rm PLE}[t], \qquad B = \mathrm{RMSNorm}\big(W_{\rm proj}\,x/\sqrt{1536}\big), \qquad P = (A + B)/\sqrt{2}$$</div>
-<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-ple-build.png" alt="Our illustration for one token in Gemma 4 E2B: on the left the token id selects row t of the PLE table, 8,960 numbers, scaled by the square root of 256 and cut into 35 rows of 256, the grid A; in the middle the 1536-number embedding x is multiplied by W_proj and divided by the square root of 1536, giving 8,960 numbers cut into 35 rows, each RMS-normalised, the grid B; A plus B times one over root 2 gives the grid P, whose row l goes to layer l"></div>
-<p class="plain">$W_{\rm proj}$: learned, $8{,}960 \times 1536$. RMSNorm: each row to unit root-mean-square, times a learned scale. For 4 tokens, $P$ is $[1, 4, 35, 256]$ and block $\ell$ takes $P_\ell$ = <code>P[:, :, ℓ, :]</code>, shape $[1, 4, 256]$.</p>
-</div>
-
-<p class="footnote">Raschka's Gemma 4 notebook, <code>get_per_layer_inputs</code> and <code>project_per_layer_inputs</code>; picture ours. The code beside Fig. 7 leaves out the scales and the norm, and calls $B$ "context-aware"; for text it sees no other token. Ours: $1/\sqrt 2$ keeps $P$ at the scale of $A$ and $B$, and $P$ depends only on the token, so it can be computed ahead. Shapes: batch, tokens, layers, numbers. E2B has 35 layers</p>
-
----
-
-<p class="eyebrow"><span class="paper">Raschka 2026</span> · How the PLE path works · Fig. 6, beside the FFN</p>
-
-## How the PLE path works
-
-<div class="cols">
-<div class="fig"><img src="img/week-12-ple-ffn-vs-ple.png" alt="Our side-by-side drawing. Left, Gemma's gated FFN: h of 1536 numbers goes through W_gate and GELU on one branch and W_in on the other; the two meet in an elementwise product of width 6144, then W_out, then are added to h. Right, the PLE update in layer l: the same gate branch, but the second branch is P_l, looked up, drawn dark; they meet at width 256, then W_out and an RMSNorm, then are added to h" style="max-height:480px"></div>
+<p class="lead">After attention and the feed-forward layer, the hidden state $z$ gates this layer's PLE vector; the result is one more residual update.</p>
+<div class="cols" style="grid-template-columns: 3.6fr 6.4fr; flex:1; min-height:0">
+<div class="fig"><img src="img/week-12-ple-fig6.png" alt="Raschka's Figure 6: the Gemma 4 block, repeated 35 times, with pre- and post-RMSNorm around sliding-window grouped-query attention and around the feed-forward layer, each with its residual add; after the second add the hidden state leaves for the orange PLE path box, where gate(z) is multiplied by PLE, passed through a Linear layer and an RMSNorm, and added back as a third residual update at the top" style="max-height:392px"></div>
 <div class="text">
-
-<p class="lead">After attention and the FFN, the hidden state gates $P_\ell$.</p>
-
-<div class="eq">$$\begin{aligned} \mathrm{FFN}(h) &= W_{\rm out}\big[\mathrm{GELU}(W_{\rm gate}h) \odot W_{\rm in}h\big] \\ \Delta_\ell(h) &= \mathrm{RMSNorm}\big(W^{(\ell)}_{\rm out}\big[\mathrm{GELU}(W^{(\ell)}_{\rm gate}h) \odot P_\ell\big]\big) \end{aligned}$$</div>
-
-<dl class="where">
-<dt>$h$</dt><dd>the hidden state, 1536 numbers per token in E2B ($[1, 4, 1536]$ for 4 tokens); $h \leftarrow h + \Delta_\ell(h)$</dd>
-<dt>$W$</dt><dd>learned: to 6144 and back (FFN), to 256 and back (PLE)</dd>
-<dt>$P_\ell$</dt><dd>layer $\ell$'s 256 looked-up numbers per token ($[1, 4, 256]$)</dd>
-</dl>
-
-<p class="plain">In words: the FFN's shape at width 256, with the computed branch $W_{\rm in}h$ swapped for the looked-up $P_\ell$ (our reading).</p>
-
+<pre class="code" style="font-size:13.5px; line-height:1.34; background:#f4f4f4; padding:10px 14px; margin:0; text-align:left; white-space:pre; overflow:hidden"><code class="nohighlight" style="font-size:inherit; line-height:inherit; max-height:none">class Gemma4BlockWithPLE(nn.Module):
+    def __init__(self, dim, ple_dim):
+        ...  # lines 3-11: the norms, attention, feed-forward
+        # PLE path
+        self.ple_gate = nn.Linear(dim, ple_dim)
+        self.ple_up = nn.Linear(ple_dim, dim)
+        self.ple_norm = RMSNorm(dim)
+    def forward(self, x, ple_l):
+        ...  # lines 19-28: attention, then feed-forward,
+             # each added back to its input
+        z = residual + x
+        # Extra PLE residual update
+        ple_update = self.ple_gate(z) * ple_l
+        ple_update = self.ple_up(ple_update)
+        ple_update = self.ple_norm(ple_update)
+        out = z + ple_update
+        return out</code></pre>
+<p class="plain"><code>z</code>: the hidden state after the feed-forward update, <code>dim</code> numbers per token. <code>ple_l</code>: this layer's PLE vector, <code>ple_dim</code> numbers, built outside the blocks (Fig. 7). The figure's gate(z) × PLE is line 32.</p>
 </div>
 </div>
+</div>
 
-<p class="footnote">Raschka's Gemma 4 notebook, <code>Gemma4FeedForward</code> and <code>Gemma4DenseBlock.forward</code>; picture ours. Code names: gate_proj, up_proj, down_proj; per_layer_input_gate, per_layer_projection. The FFN is 12,288 wide in E2B's last 20 layers. GELU: a smooth ReLU; $\odot$: the elementwise product. PLE adds $2 \times 1536 \times 256 = 0.79$M weights per layer (ours)</p>
+<p class="footnote">Raschka 2026, Fig. 6, "Simplified Gemma 4 block with the PLE residual path", cut below the block (Fig. 7 shows the embedding layer); its code retyped, lines 3-11 and 19-28 elided. 35 ×: the block repeats 35 times. Glosses ours: GQA, grouped-query attention, where query heads share key and value heads; 4:1 (local:global), four sliding-window attention layers per full one; RMSNorm, divide by the root-mean-square, times a learned scale</p>
 
 ---
 
-<p class="eyebrow"><span class="paper">Raschka 2026</span> · How the PLE path works · where context enters (ours)</p>
+<p class="eyebrow"><span class="paper">Raschka 2026</span> · Per-Layer Embeddings (PLE) · Fig. 6 code, lines 32-36</p>
 
-## How the PLE path works
+## The PLE Update
 
 <div class="rows">
-<p class="lead">The same token id gives the same $P_\ell$; only the gate, computed from $h$, can tell two uses apart.</p>
-<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-ple-context.png" alt="Our drawing for the token bank in river bank and in central bank: the two P_l vectors are identical; the gate vectors GELU of W_gate h differ; so their elementwise products differ, and after W_out and RMSNorm so do the updates Delta_l"></div>
-<p class="plain">Say " bank" is one token, the same id in both phrases (our assumption). By layer $\ell$, attention has mixed "river" or "central" into $h$, so the gate and $\Delta_\ell$ differ; $P_\ell$ cannot.</p>
+<p class="lead">The gate narrows $z$ to <code>ple_dim</code> numbers; after the product with <code>ple_l</code>, the update widens back to <code>dim</code>.</p>
+<div class="eq">$$\texttt{out} = z + \mathrm{RMSNorm}\big(W_{\rm up}\,[\,(W_{\rm gate}\,z) \odot p_\ell\,]\big)$$</div>
+<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-ple-update.png" alt="Our trace of the Fig. 6 code at toy sizes, one row per value: z, 8 cells; ple_gate(z), 3 cells; ple_l, 3 cells; their elementwise product, 3 cells; ple_up of it, 8 cells; ple_norm of that, 8 cells with the same pattern; z plus the update, 8 cells" style="max-height:282px"></div>
+<p class="plain">$z$: the hidden state after the feed-forward update. <code>out</code>: the block's output. $W_{\rm gate}$: <code>ple_gate</code>, <code>dim</code> ▸ <code>ple_dim</code>. $p_\ell$: <code>ple_l</code>. $\odot$: the elementwise product, the code's <code>*</code>. $W_{\rm up}$: <code>ple_up</code>, <code>ple_dim</code> ▸ <code>dim</code>. RMSNorm: <code>ple_norm</code>.</p>
 </div>
 
-<p class="footnote">Picture ours: 8 of the 256 numbers, shades made up; darker is larger. $h$: the hidden state after layer $\ell$'s attention and FFN. For text, $P$ depends only on the token id (Raschka's notebook). GELU: a smooth ReLU; $\odot$: the elementwise product</p>
+<p class="footnote">Raschka 2026, Fig. 6 code; trace ours at toy sizes, <code>dim</code> = 8 and <code>ple_dim</code> = 3, shades and the norm's scale made up (darker is larger). Linear: a learned matrix plus a bias; the biases are left out of the equation</p>
 
 ---
 
-<p class="eyebrow"><span class="paper">Raschka 2026</span> · Why use PLE? · Gemma 3n overview</p>
+<p class="eyebrow"><span class="paper">Raschka 2026</span> · How the PLE path works · Fig. 7</p>
 
-## Why use PLE?
+## Building the PLE Vectors
 
 <div class="rows">
-<p class="lead">Each token reads 8,960 of the table's 2.35B numbers, so the table can stay out of model memory.</p>
-<div class="cols wide-fig" style="flex:1; min-height:0">
+<p class="lead">The PLE vectors are prepared outside the blocks: a lookup by token id plus a projection of the token embedding, cut into one slice per layer.</p>
+<div class="cols" style="grid-template-columns: 3fr 7fr; flex:1; min-height:0">
+<div class="fig"><img src="img/week-12-ple-fig7.png" alt="Raschka's Figure 7: the Gemma 4 block repeated 35 times; in orange, the tokenized text goes to a per-layer embedding lookup, the token embedding goes through a Linear layer, the two are added, then reshaped so that layer l selects its slice, which feeds the PLE input of the PLE path box" style="max-height:430px"></div>
 <div class="text">
-
-- A lookup is a one-hot vector times the table: one row read, no multiply-adds.
-- Per token, PLE adds about 41M multiply-adds; attention and FFN weights do about 1.85B (ours, E2B).
-- Google (Gemma 3n docs): PLE data "can be generated separately, outside the operating memory of the model, cached to fast storage".
-- Gemma 3n E2B loads over 5B parameters as usual, 1.91B with PLE caching and parameter skipping.
-
+<pre class="code" style="font-size:13.5px; line-height:1.34; background:#f4f4f4; padding:10px 14px; margin:0; text-align:left; white-space:pre; overflow:hidden"><code class="nohighlight" style="font-size:inherit; line-height:inherit; max-height:none">class SimplePLE(nn.Module):
+    def __init__(self, vocab_size, num_layers, hidden_size, ple_dim):
+        super().__init__()
+        self.num_layers = num_layers
+        self.ple_dim = ple_dim
+        self.ple_lookup = nn.Embedding(vocab_size, num_layers * ple_dim)
+        self.ple_proj = nn.Linear(hidden_size, num_layers * ple_dim)
+    def forward(self, input_ids, token_embeds):
+        batch_size, seq_len, _ = token_embeds.shape
+        # Token identity part
+        ple_from_tokens = self.ple_lookup(input_ids)
+        # Context-aware part
+        ple_from_embeds = self.ple_proj(token_embeds)
+        # Combine both
+        ple = ple_from_tokens + ple_from_embeds
+        ple = ple * (2 ** -0.5)
+        # Split packed PLE vector into one slice per layer
+        ple = ple.view(batch_size, seq_len, self.num_layers, self.ple_dim)
+        return ple</code></pre>
+<p class="plain"><code>nn.Embedding</code>: a table with one learned row per token id. <code>token_embeds</code>: the output of the token embedding layer. Block $\ell$ reads slice $\ell$ ("reshape / select layer l" in the figure).</p>
 </div>
-<div class="fig"><img src="img/week-12-ple-lookup.png" alt="Our illustration of the E2B PLE table, not to scale: 262,144 rows, one per token id, by 8,960 columns, 35 layers times 256; a single dark row t is copied out and cut into 35 slices of 256 numbers, layer 1 to layer 35; stored 2.35B numbers, read per token 8,960 numbers"></div>
 </div>
 </div>
 
-<p class="footnote">Gemma 3n model overview, "PLE caching" and "Conditional parameter loading"; Raschka, "Embedding layers vs. linear layers" notebook. Parameter skipping: leaving the vision and audio weights unloaded. Multiply-adds: one per weight used; attention over past tokens is extra</p>
+<p class="footnote">Raschka 2026, "How the PLE path works" and Fig. 7; its code retyped. <code>vocab_size</code>: the number of token ids. <code>input_ids</code>: the token ids, <code>[batch_size, seq_len]</code></p>
+
+---
+
+<p class="eyebrow"><span class="paper">Raschka 2026</span> · How the PLE path works · Fig. 7 code, lines 15-25</p>
+
+## One Token's PLE Vectors
+
+<div class="rows">
+<p class="lead">The table row and the projected embedding are added, scaled by 0.71, and cut into one row per layer.</p>
+<div class="eq">$$\texttt{ple} = 2^{-1/2}\,\big(E[t] + W_{\rm proj}\,e\big)$$</div>
+<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-ple-build.png" alt="Our trace of the Fig. 7 code for one token at toy sizes, one row per value: the token id t; ple_lookup gives row t of the table, 12 cells in four groups of 3; token_embeds, 5 cells; ple_proj of it, 12 cells; their sum, 12 cells; the sum times 0.71, 12 cells; view turns the 12 numbers into a grid of 4 layers by 3, and the row for layer 3, outlined, goes to block 3 as ple_l" style="max-height:285px"></div>
+<p class="plain">$t$: the token id. $E$: the <code>ple_lookup</code> table, one row per id. $e$: the token's embedding. $W_{\rm proj}$: <code>ple_proj</code>. After the view, a batch is <code>[batch_size, seq_len, num_layers, ple_dim]</code>.</p>
+</div>
+
+<p class="footnote">Raschka 2026, Fig. 7 code; trace ours at toy sizes (the figure has 35 layers), layers counted from 1, shades made up, bias of <code>ple_proj</code> left out. The page gives no reason for $2^{-1/2}$; ours: for independent parts of equal spread the sum is $\sqrt 2$ times as spread, and $2^{-1/2} \approx 0.71$ undoes that</p>
+
+---
+
+<p class="eyebrow"><span class="paper">Raschka 2026</span> · How the PLE path works · the code's comments (ours)</p>
+
+## Where Context Enters
+
+<div class="rows">
+<p class="lead">The code calls <code>ple_from_embeds</code> the "Context-aware part", but both parts come from the token alone; only <code>ple_gate(z)</code> sees the other tokens.</p>
+<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-ple-context.png" alt="Our drawing for the token bank in river bank and in central bank: the two ple_l vectors are identical; the two ple_gate(z) vectors differ; so their elementwise products differ, and after ple_up and ple_norm so do the two ple_update vectors"></div>
+<p class="plain">In Fig. 7 the projection's input comes from the token embedding layer, below the first block and so before any attention: the same id gives the same <code>ple_l</code>. Say " bank" is one token in both phrases (our assumption): attention has mixed "river" or "central" into $z$, so the gate and the update differ.</p>
+</div>
+
+<p class="footnote">Reading and picture ours: 8 cells for illustration, shades made up (darker is larger). Context here: what attention has mixed in from the other tokens. $\odot$: the elementwise product. $z$: the hidden state after the block's attention and feed-forward updates</p>
 
 ---
 
 <p class="eyebrow"><span class="paper">Raschka 2026</span> · Why use PLE?</p>
 
-## Why use PLE?
+## The Evidence for PLE
 
 <div class="rows">
-<div class="points">
+<p class="lead">The page gives no evidence on whether PLE helps.</p>
 <div class="text">
-
-<p class="plain"><b>Raschka</b></p>
 
 - "We have to take Google's word here that this is an effective and worthwhile design choice."
-- He says a comparison of E2B with a regular 2.3B and a regular 5.1B model "would be interesting".
-- PLE could attach to large models, but they may not need it; mixture of experts is another way to add capacity.
-
-</div>
-<div class="text">
-
-<p class="plain"><b>Our review</b></p>
-
-- The Gemma 4 report lists the parameter counts but shows no ablation of PLE.
-- Google reports the memory saved and asserts better quality, with no numbers for it.
+- It "would be interesting to see" E2B compared with a regular 2.3B model and a regular 5.1B model (next slide).
+- PLE is "not inherently limited to small models", but "larger models may already have sufficient capacity where these extra embeddings would not help much."
+- For larger models, mixture-of-experts designs are another way to add capacity while keeping the compute smaller.
 
 </div>
 </div>
-<p class="lead" style="margin-top:14px">Two points stay untested: whether PLE beats spending the same memory on ordinary weights, and whether its gain needs one vector per layer.</p>
-</div>
 
-<p class="footnote">Raschka 2026, "Why use PLE?"; Gemma 4 technical report, §2. Review ours. Mixture of experts: many FFNs per layer, a router picks a few per token</p>
+<p class="footnote">Raschka 2026, "Why use PLE?". Gloss ours: mixture of experts, many feed-forward layers per block, of which a router picks a few for each token</p>
 
 ---
 
-<p class="eyebrow"><span class="paper">Raschka 2026</span> · Why use PLE? · a test we propose (ours)</p>
+<p class="eyebrow"><span class="paper">Raschka 2026</span> · Why use PLE? · the suggested comparison</p>
 
-## Why use PLE?
+## Raschka's Suggested Comparison
 
 <div class="rows">
-<p class="lead">The open test: three arms on the same backbone and data, reporting parameters, compute and validation loss.</p>
-<div class="fig" style="flex:1; min-height:0"><img src="img/week-12-ple-arms.png" alt="Our drawing of three arms with the same blocks and token table: (a) the token table only; (b) one extra vector per token, fed to every block; (c) one vector per layer, P1 to P35, each fed to its own block, which is PLE"></div>
-<p class="plain">(a) against (c) measures what PLE adds. (b) against (c) asks whether the gain needs a separate vector for each layer; (b) stores 35 times fewer numbers, so read its loss beside its parameter count.</p>
+<p class="lead">E2B against a regular 2.3B model and a regular 5.1B model would separate two questions (ours).</p>
+<div class="fig"><img src="img/week-12-ple-compare.png" alt="Our bar chart of the three models: regular 2.3B, all effective parameters; E2B, 2.3B effective plus 2.8B of embedding tables; regular 5.1B, all effective parameters. A dashed line at 2.3B joins the regular 2.3B model and E2B: same effective count. A dashed line at 5.1B joins E2B and the regular 5.1B model: same total count" style="max-height:270px"></div>
+<div class="points">
+<div class="text">
+
+- Against the regular 2.3B model, at the same effective count: what the embedding tables add (ours).
+
+</div>
+<div class="text">
+
+- Against the regular 5.1B model, at the same total count: whether the parameters do more as tables or as ordinary weights; that model also spends more compute per token (ours).
+
+</div>
+</div>
 </div>
 
-<p class="footnote">Test and picture ours. In (b) and (c) the extra vectors are looked up by token id and enter each block through the same gate. Raschka's own suggestion, E2B against dense 2.3B and 5.1B models, asks a different question: whether PLE beats spending the memory on ordinary weights</p>
+<p class="footnote">Raschka 2026, "Why use PLE?": "It would be interesting to see how E2B compares with a regular 2.3B model and a regular 5.1B model." Chart and reading ours; 2.8B is 5.1B minus 2.3B. Regular: a model without PLE</p>
 
 
 ---
@@ -659,7 +683,7 @@ Four changes to the Transformer, each read in its source's own order: nested FFN
 <h1>Kimi Team 2026</h1>
 <p class="subtitle">Attention Residuals</p>
 <p class="question">Let each layer weight the outputs of the layers before it.</p>
-<ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="done">MatFormer 2024<span>nested FFN</span></li><li class="done">Gemma 3n and 4<span>per-layer embeddings</span></li><li class="now">Kimi 2026<span>attention residuals</span></li><li>Qiu 2025<span>gated attention</span></li></ol>
+<ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="done">MatFormer 2024<span>nested feed-forward</span></li><li class="done">Raschka 2026<span>per-layer embeddings</span></li><li class="now">Kimi 2026<span>attention residuals</span></li><li>Qiu 2025<span>gated attention</span></li></ol>
 
 ---
 
@@ -1113,7 +1137,7 @@ def forward(self, blocks, hidden_states):
 <h1>Qiu et al. 2025</h1>
 <p class="subtitle">Gated Attention for Large Language Models: Non-linearity, Sparsity, and Attention-Sink-Free</p>
 <p class="question">A sigmoid gate after attention, head by head.</p>
-<ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="done">MatFormer 2024<span>nested FFN</span></li><li class="done">Gemma 3n and 4<span>per-layer embeddings</span></li><li class="done">Kimi 2026<span>attention residuals</span></li><li class="now">Qiu 2025<span>gated attention</span></li></ol>
+<ol class="track" style="grid-template-columns: repeat(4, 1fr); gap: 12px"><li class="done">MatFormer 2024<span>nested feed-forward</span></li><li class="done">Raschka 2026<span>per-layer embeddings</span></li><li class="done">Kimi 2026<span>attention residuals</span></li><li class="now">Qiu 2025<span>gated attention</span></li></ol>
 
 ---
 
